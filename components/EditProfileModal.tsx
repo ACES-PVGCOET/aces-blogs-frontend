@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { WriterProfile } from "@/lib/types";
 import { apiClient } from "@/lib/api-client";
+import { useAuth } from "@/context/AuthContext";
 import { ImageIcon, Loader2, X } from "lucide-react";
 
 interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   profile: WriterProfile;
-  onSave: (updated: WriterProfile) => void;
+  onSave?: (updated: WriterProfile) => void;
 }
 
 export default function EditProfileModal({
@@ -18,14 +19,27 @@ export default function EditProfileModal({
   profile,
   onSave,
 }: EditProfileModalProps) {
+  const { updateProfile } = useAuth();
   const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username);
   const [profileImg, setProfileImg] = useState(profile.profileImg);
   const [bio, setBio] = useState(profile.bio);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Keep form fields synced with latest profile whenever the modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setName(profile.name);
+      setUsername(profile.username);
+      setProfileImg(profile.profileImg);
+      setBio(profile.bio);
+      setError(null);
+    }
+  }, [isOpen, profile]);
 
   if (!isOpen) return null;
 
@@ -34,71 +48,83 @@ export default function EditProfileModal({
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("Image exceeds 5MB limit.");
+      setError("Image exceeds 5MB limit.");
       return;
     }
 
     setIsUploading(true);
+    setError(null);
     try {
       const res = await apiClient.uploads.image(file);
       if (res?.url) {
         setProfileImg(res.url);
-        return;
+      } else {
+        setError("Image upload did not return a valid URL.");
       }
     } catch (err: unknown) {
-      console.warn("Backend image upload failed, falling back to local file reader:", err);
+      const msg =
+        err instanceof Error ? err.message : "Failed to upload portrait image.";
+      setError(`Image upload failed: ${msg}`);
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-
-    // Fallback to local FileReader data URL
-    const reader = new FileReader();
-    reader.onload = (loadEvt) => {
-      const result = loadEvt.target?.result as string;
-      if (result) {
-        setProfileImg(result);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleRemovePhoto = () => {
     setProfileImg("");
+    setError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
+    setError(null);
 
-    const cleanUsername = username.replace(/^@/, "").trim();
-    const updated: WriterProfile = {
-      ...profile,
-      name: name.trim(),
-      username: cleanUsername,
-      profileImg: profileImg.trim(),
-      bio: bio.trim(),
-    };
+    const trimmedName = name.trim();
+    const trimmedBio = bio.trim();
+    const trimmedImg = profileImg.trim();
 
-    // 1. Save to LocalStorage
-    try {
-      localStorage.setItem("aces_user_profile", JSON.stringify(updated));
-    } catch {}
-
-    // 2. Sync to Backend API
-    try {
-      await apiClient.users.updateMe({
-        bio: updated.bio,
-        profileImg: updated.profileImg,
-      });
-    } catch (err) {
-      console.warn("Backend user profile sync notice:", err);
+    if (trimmedName.length < 2) {
+      setError("Author name must be at least 2 characters.");
+      setIsSaving(false);
+      return;
     }
 
-    setIsSaving(false);
-    onSave(updated);
-    onClose();
+    if (trimmedImg && !/^https?:\/\//i.test(trimmedImg)) {
+      setError("Profile image must be a valid http:// or https:// URL.");
+      setIsSaving(false);
+      return;
+    }
+
+    try {
+      const updatedUser = await updateProfile({
+        name: trimmedName,
+        bio: trimmedBio,
+        profileImg: trimmedImg ? trimmedImg : null,
+      });
+
+      const updated: WriterProfile = {
+        ...profile,
+        id: updatedUser.id,
+        name: updatedUser.name,
+        username: updatedUser.name.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+        profileImg: updatedUser.profileImg || "",
+        bio: updatedUser.bio || "",
+        role: updatedUser.role,
+        status: updatedUser.status,
+      };
+
+      onSave?.(updated);
+      onClose();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to save profile changes.";
+      setError(`Could not save profile to database: ${msg}`);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const initials = name
@@ -132,6 +158,11 @@ export default function EditProfileModal({
 
         {/* Content */}
         <form onSubmit={handleSubmit} className="snappy-modal-content space-y-4">
+          {error && (
+            <div className="p-3 border-2 border-red-600 bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200 font-mono text-xs font-bold">
+              {error}
+            </div>
+          )}
           <div className="flex gap-4 items-center p-3 border-2 border-[var(--border-black)] bg-[var(--bg-muted)]">
             <div className="w-16 h-16 border-2 border-[var(--border-black)] bg-[var(--bg-card)] overflow-hidden flex-shrink-0 relative flex items-center justify-center">
               {profileImg ? (
@@ -216,11 +247,13 @@ export default function EditProfileModal({
             </label>
             <input
               type="text"
-              required
+              readOnly
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full h-10 px-3 font-mono text-sm border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] focus:outline-none"
+              className="w-full h-10 px-3 font-mono text-sm border-2 border-[var(--border-black)] bg-[var(--bg-muted)] text-[var(--text-muted)] focus:outline-none"
             />
+            <p className="font-mono text-[10px] text-[var(--text-muted)] mt-1">
+              Derived automatically from your display name.
+            </p>
           </div>
 
           <div>

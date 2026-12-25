@@ -2,45 +2,105 @@
 
 import React, { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Lock, Mail, ShieldAlert, CheckCircle2 } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  ShieldAlert,
+  CheckCircle2,
+  User as UserIcon,
+  UserPlus,
+} from "lucide-react";
+
+export type AuthModalMode = "login" | "signup";
 
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  initialMode?: AuthModalMode;
 }
 
 export default function LoginModal({
   isOpen,
   onClose,
   onSuccess,
+  initialMode = "login",
 }: LoginModalProps) {
-  const { login } = useAuth();
+  if (!isOpen) return null;
+
+  return (
+    <AuthModalContent
+      key={initialMode}
+      onClose={onClose}
+      onSuccess={onSuccess}
+      initialMode={initialMode}
+    />
+  );
+}
+
+function AuthModalContent({
+  onClose,
+  onSuccess,
+  initialMode,
+}: Omit<LoginModalProps, "isOpen"> & { initialMode: AuthModalMode }) {
+  const { login, signup } = useAuth();
+  const [mode, setMode] = useState<AuthModalMode>(initialMode);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  if (!isOpen) return null;
+  const switchMode = (nextMode: AuthModalMode) => {
+    setMode(nextMode);
+    setError(null);
+    setPassword("");
+    setConfirmPassword("");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (mode === "signup") {
+      if (name.trim().length < 2) {
+        setError("Name must be at least 2 characters.");
+        return;
+      }
+      if (password.length < 8) {
+        setError("Password must be at least 8 characters.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Passwords do not match.");
+        return;
+      }
+    }
+
     setLoading(true);
     try {
-      await login(email.trim(), password);
+      if (mode === "signup") {
+        await signup(name.trim(), email.trim(), password);
+      } else {
+        await login(email.trim(), password);
+      }
       if (onSuccess) onSuccess();
       onClose();
     } catch (err: unknown) {
       const msg =
         err instanceof Error
           ? err.message
-          : "Authentication failed. Check your credentials.";
+          : mode === "signup"
+            ? "Registration failed. Please check your details."
+            : "Authentication failed. Check your credentials.";
       setError(msg);
     } finally {
       setLoading(false);
     }
   };
+
+  const isSignup = mode === "signup";
 
   return (
     <div
@@ -56,7 +116,9 @@ export default function LoginModal({
             <span className="bg-[var(--text-main)] px-1.5 py-0.5 text-[var(--bg-canvas)]">
               AUTH DESK
             </span>
-            <span className="text-[var(--text-main)]">PRESS PASS ENTRY</span>
+            <span className="text-[var(--text-main)]">
+              {isSignup ? "NEW PRESS PASS" : "PRESS PASS ENTRY"}
+            </span>
           </div>
           <button
             onClick={onClose}
@@ -67,14 +129,41 @@ export default function LoginModal({
           </button>
         </div>
 
+        {/* Mode Switch Tabs */}
+        <div className="grid grid-cols-2 border-b-3 border-[var(--border-black)] font-mono text-xs font-black uppercase">
+          <button
+            type="button"
+            onClick={() => switchMode("login")}
+            className={`py-2.5 text-center transition-colors cursor-pointer ${
+              !isSignup
+                ? "bg-[var(--text-main)] text-[var(--bg-canvas)]"
+                : "bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
+            }`}
+          >
+            LOGIN
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode("signup")}
+            className={`py-2.5 text-center border-l-3 border-[var(--border-black)] transition-colors cursor-pointer ${
+              isSignup
+                ? "bg-[var(--text-main)] text-[var(--bg-canvas)]"
+                : "bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
+            }`}
+          >
+            SIGN UP
+          </button>
+        </div>
+
         {/* Content Header */}
         <div className="p-6 pb-2 space-y-2">
           <h2 className="font-heading text-3xl font-black uppercase tracking-tight text-[var(--text-main)]">
-            Fellow Credentials Login
+            {isSignup ? "Create Reader Account" : "Fellow Credentials Login"}
           </h2>
           <p className="font-serif text-xs text-[var(--text-muted)] leading-relaxed">
-            Enter your ACES editorial chronicle credentials to manage
-            dispatches, review manuscripts, or file new research papers.
+            {isSignup
+              ? "Register your ACES chronicle account to join the reader community and personalize your desk."
+              : "Enter your ACES editorial chronicle credentials to manage dispatches, review manuscripts, or file new research papers."}
           </p>
         </div>
 
@@ -87,9 +176,30 @@ export default function LoginModal({
             </div>
           )}
 
+          {isSignup && (
+            <div className="space-y-1">
+              <label className="block font-mono text-xs font-bold uppercase text-[var(--text-muted)]">
+                FULL NAME:
+              </label>
+              <div className="relative">
+                <UserIcon className="absolute left-2.5 top-3 w-4 h-4 text-[var(--text-muted)]" />
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ada Lovelace"
+                  className="w-full h-10 pl-8 pr-3 font-mono text-xs font-bold border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1">
             <label className="block font-mono text-xs font-bold uppercase text-[var(--text-muted)]">
-              REGISTERED FELLOW EMAIL:
+              {isSignup ? "EMAIL ADDRESS:" : "REGISTERED FELLOW EMAIL:"}
             </label>
             <div className="relative">
               <Mail className="absolute left-2.5 top-3 w-4 h-4 text-[var(--text-muted)]" />
@@ -106,13 +216,14 @@ export default function LoginModal({
 
           <div className="space-y-1">
             <label className="block font-mono text-xs font-bold uppercase text-[var(--text-muted)]">
-              PASSWORD TOKEN:
+              {isSignup ? "PASSWORD (MIN 8 CHARS):" : "PASSWORD TOKEN:"}
             </label>
             <div className="relative">
               <Lock className="absolute left-2.5 top-3 w-4 h-4 text-[var(--text-muted)]" />
               <input
                 type="password"
                 required
+                minLength={isSignup ? 8 : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
@@ -120,6 +231,26 @@ export default function LoginModal({
               />
             </div>
           </div>
+
+          {isSignup && (
+            <div className="space-y-1">
+              <label className="block font-mono text-xs font-bold uppercase text-[var(--text-muted)]">
+                CONFIRM PASSWORD:
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-2.5 top-3 w-4 h-4 text-[var(--text-muted)]" />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full h-10 pl-8 pr-3 font-mono text-xs font-bold border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Action Buttons */}
           <div className="pt-2 flex items-center justify-between gap-3">
@@ -136,7 +267,14 @@ export default function LoginModal({
               className="btn-broadsheet btn-broadsheet-primary text-xs py-2.5 px-5 flex-1 cursor-pointer flex items-center justify-center gap-2 shadow-[3px_3px_0px_var(--border-black)]"
             >
               {loading ? (
-                <span>VERIFYING PASS...</span>
+                <span>
+                  {isSignup ? "CREATING ACCOUNT..." : "VERIFYING PASS..."}
+                </span>
+              ) : isSignup ? (
+                <>
+                  <UserPlus className="w-4 h-4" />
+                  <span>[ ➔ CREATE ACCOUNT ]</span>
+                </>
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
@@ -144,6 +282,33 @@ export default function LoginModal({
                 </>
               )}
             </button>
+          </div>
+
+          {/* Toggle Prompt */}
+          <div className="pt-2 border-t-2 border-[var(--border-black)] text-center font-mono text-[11px] font-bold uppercase text-[var(--text-muted)]">
+            {isSignup ? (
+              <>
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="text-[var(--text-main)] underline hover:opacity-70 cursor-pointer"
+                >
+                  Log in
+                </button>
+              </>
+            ) : (
+              <>
+                Don&apos;t have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("signup")}
+                  className="text-[var(--text-main)] underline hover:opacity-70 cursor-pointer"
+                >
+                  Sign up
+                </button>
+              </>
+            )}
           </div>
         </form>
       </div>

@@ -28,13 +28,15 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateProfile: (dto: {
+    name?: string;
     bio?: string;
-    profileImg?: string;
-    linkedIn?: string;
-  }) => Promise<void>;
+    profileImg?: string | null;
+    linkedIn?: string | null;
+  }) => Promise<AuthUser>;
   isAdmin: boolean;
   isWriter: boolean;
   isReviewer: boolean;
@@ -111,6 +113,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const signup = async (name: string, email: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const res = await apiClient.auth.signup(name, email, password);
+      setUser(res.user);
+      setToken(res.accessToken);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async () => {
     setIsLoading(true);
     try {
@@ -123,12 +136,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateProfile = async (dto: {
+    name?: string;
     bio?: string;
-    profileImg?: string;
-    linkedIn?: string;
-  }) => {
+    profileImg?: string | null;
+    linkedIn?: string | null;
+  }): Promise<AuthUser> => {
     const updated = await apiClient.users.updateMe(dto);
     setUser((prev) => (prev ? { ...prev, ...updated } : updated));
+    return updated;
   };
 
   const isAdmin = user?.role === "ADMIN";
@@ -142,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token,
         isLoading,
         login,
+        signup,
         logout,
         refreshUser,
         updateProfile,
