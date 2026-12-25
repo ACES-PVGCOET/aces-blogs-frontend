@@ -4,24 +4,49 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  getAllBlogs,
-  saveBlog,
   fetchMyAuthoredBlogs,
+  fetchBlogBySlug,
 } from "@/lib/blog-service";
 import { Blog, BlogStatus, WriterProfile } from "@/lib/types";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, type WriterApplicationRecord } from "@/lib/api-client";
 import { useAuth } from "@/context/AuthContext";
 import EditProfileModal from "@/components/EditProfileModal";
 import ReaderModal from "@/components/ReaderModal";
 import LoginModal from "@/components/LoginModal";
+import WriterApplicationModal from "@/components/WriterApplicationModal";
+import WriterApplicationDetailModal from "@/components/WriterApplicationDetailModal";
 import {
   CheckCircle,
-  AlertCircle,
   Check,
   X,
   Lock,
   LogIn,
+  PenTool,
+  Clock,
+  Users,
+  ArrowUp,
+  ArrowDown,
+  FileText,
 } from "lucide-react";
+
+type AdminUserRecord = {
+  id: string;
+  name: string;
+  email: string;
+  profileImg: string | null;
+  linkedIn: string | null;
+  bio: string | null;
+  role: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type ActiveWorkbenchTab =
+  | BlogStatus
+  | "REVIEW_QUEUE"
+  | "WRITER_APPLICATIONS"
+  | "MANAGE_WRITERS";
 
 export interface ReviewQueueItem {
   id: string;
@@ -45,7 +70,6 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
   const [customProfile, setCustomProfile] = useState<WriterProfile | null>(null);
 
   const profile = useMemo<WriterProfile>(() => {
-    if (customProfile) return customProfile;
     if (user) {
       return {
         id: user.id,
@@ -59,6 +83,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         createdAt: user.createdAt || "2026-01-01T00:00:00.000Z",
       };
     }
+    if (customProfile) return customProfile;
     return {
       id: userId || "",
       name: "",
@@ -72,15 +97,34 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
     };
   }, [user, customProfile, userId]);
 
-  const [blogs, setBlogs] = useState<Blog[]>(getAllBlogs);
+  const [blogs, setBlogs] = useState<Blog[]>([]);
   const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
-  const [activeFilter, setActiveFilter] = useState<BlogStatus | "REVIEW_QUEUE">("ALL");
+  const [activeFilter, setActiveFilter] = useState<ActiveWorkbenchTab>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortKey, setSortKey] = useState<"modified_desc" | "modified_asc" | "title_asc">("modified_desc");
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
   const [bioExpanded, setBioExpanded] = useState<boolean>(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Reader writer-application state
+  const [myApplications, setMyApplications] = useState<WriterApplicationRecord[]>([]);
+  const [isApplyModalOpen, setIsApplyModalOpen] = useState<boolean>(false);
+
+  // Admin writer-applications & writers management state
+  const [writerApplications, setWriterApplications] = useState<WriterApplicationRecord[]>([]);
+  const [appCounts, setAppCounts] = useState({ pending: 0, approved: 0, rejected: 0 });
+  const [appStatusFilter, setAppStatusFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">("PENDING");
+  const [appSearchQuery, setAppSearchQuery] = useState<string>("");
+  const [selectedApplication, setSelectedApplication] = useState<WriterApplicationRecord | null>(null);
+
+  const [writers, setWriters] = useState<AdminUserRecord[]>([]);
+  const [writerSearchQuery, setWriterSearchQuery] = useState<string>("");
+  const [writerRoleTarget, setWriterRoleTarget] = useState<{
+    user: AdminUserRecord;
+    nextRole: "REVIEWER" | "READER";
+  } | null>(null);
+  const [isUpdatingWriterRole, setIsUpdatingWriterRole] = useState<boolean>(false);
 
   // Modals state
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
@@ -96,7 +140,8 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
           setBlogs(myBlogs);
         }
       } catch (err) {
-        console.warn("Could not fetch user blogs from backend, using cached:", err);
+        const msg = err instanceof Error ? err.message : "Could not load blogs";
+        setNotice(`Failed to load manuscripts from database: ${msg}`);
       }
     }
   }, [user]);
@@ -115,6 +160,51 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
     }
   }, [isReviewer, isAdmin]);
 
+  // Load reader's own writer applications
+  const refreshMyApplications = useCallback(async () => {
+    if (user && user.role === "READER") {
+      try {
+        const apps = await apiClient.writerApplications.getMine();
+        if (Array.isArray(apps)) {
+          setMyApplications(apps);
+        }
+      } catch (err) {
+        console.warn("Could not fetch my writer applications:", err);
+      }
+    }
+  }, [user]);
+
+  // Load admin writer applications
+  const refreshAdminApplications = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await apiClient.admin.listWriterApplications({
+        status: appStatusFilter === "ALL" ? undefined : appStatusFilter,
+        search: appSearchQuery.trim() || undefined,
+        limit: 50,
+      });
+      setWriterApplications(res.items || []);
+      setAppCounts(res.counts || { pending: 0, approved: 0, rejected: 0 });
+    } catch (err) {
+      console.warn("Could not fetch writer applications:", err);
+    }
+  }, [isAdmin, appStatusFilter, appSearchQuery]);
+
+  // Load admin list of writers
+  const refreshWriters = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await apiClient.admin.listUsers({
+        role: "WRITER",
+        search: writerSearchQuery.trim() || undefined,
+        limit: 50,
+      });
+      setWriters(res.items || []);
+    } catch (err) {
+      console.warn("Could not fetch writers list:", err);
+    }
+  }, [isAdmin, writerSearchQuery]);
+
   useEffect(() => {
     let active = true;
     const loadData = async () => {
@@ -126,6 +216,16 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
           }
         } catch (err) {
           console.warn("Could not fetch user blogs from backend:", err);
+        }
+        if (user.role === "READER") {
+          try {
+            const apps = await apiClient.writerApplications.getMine();
+            if (active && Array.isArray(apps)) {
+              setMyApplications(apps);
+            }
+          } catch (err) {
+            console.warn("Could not fetch writer applications:", err);
+          }
         }
       }
       if (isReviewer || isAdmin) {
@@ -145,6 +245,49 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
     };
   }, [user, isReviewer, isAdmin]);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    apiClient.admin
+      .listWriterApplications({
+        status: appStatusFilter === "ALL" ? undefined : appStatusFilter,
+        search: appSearchQuery.trim() || undefined,
+        limit: 50,
+      })
+      .then((res) => {
+        if (!active) return;
+        setWriterApplications(res.items || []);
+        setAppCounts(res.counts || { pending: 0, approved: 0, rejected: 0 });
+      })
+      .catch((err) => {
+        console.warn("Could not fetch writer applications:", err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, appStatusFilter, appSearchQuery]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    apiClient.admin
+      .listUsers({
+        role: "WRITER",
+        search: writerSearchQuery.trim() || undefined,
+        limit: 50,
+      })
+      .then((res) => {
+        if (!active) return;
+        setWriters(res.items || []);
+      })
+      .catch((err) => {
+        console.warn("Could not fetch writers list:", err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, writerSearchQuery]);
+
   // Statistics
   const stats = useMemo(() => {
     const posted = blogs.length;
@@ -155,25 +298,8 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
     return { posted, passed, askedToChange };
   }, [blogs]);
 
-  // Combined review queue (merging backend queue with pending manuscripts)
-  const combinedReviewQueue = useMemo<ReviewQueueItem[]>(() => {
-    const list = [...reviewQueue];
-    blogs.forEach((b) => {
-      if (b.status === "UNDER_REVIEW" && !list.some((q) => q.id === b.id || q.slug === b.slug)) {
-        list.push({
-          id: b.id,
-          title: b.title,
-          slug: b.slug,
-          category: b.category,
-          status: b.status,
-          submittedAt: b.modifiedAt || b.createdAt,
-          latestRevisionVersion: b.latestRevisionVersion || 1,
-          author: { id: b.author, name: b.authorName || "ACES Contributor" },
-        });
-      }
-    });
-    return list;
-  }, [reviewQueue, blogs]);
+  // Review queue from backend
+  const combinedReviewQueue = reviewQueue;
 
   // Status Tab Counts
   const statusCounts = useMemo(() => {
@@ -186,6 +312,8 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
       REJECT: 0,
       ARCHIVED: 0,
       REVIEW_QUEUE: combinedReviewQueue.length,
+      WRITER_APPLICATIONS: appCounts.pending,
+      MANAGE_WRITERS: writers.length,
     };
     blogs.forEach((b) => {
       if (counts[b.status] !== undefined) {
@@ -193,11 +321,17 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
       }
     });
     return counts;
-  }, [blogs, combinedReviewQueue]);
+  }, [blogs, combinedReviewQueue, appCounts.pending, writers.length]);
 
   // Filtered & Sorted Blogs
   const filteredBlogs = useMemo(() => {
-    if (activeFilter === "REVIEW_QUEUE") return [];
+    if (
+      activeFilter === "REVIEW_QUEUE" ||
+      activeFilter === "WRITER_APPLICATIONS" ||
+      activeFilter === "MANAGE_WRITERS"
+    ) {
+      return [];
+    }
 
     let list = [...blogs];
 
@@ -227,23 +361,40 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
   }, [blogs, activeFilter, searchQuery, sortKey]);
 
   // Blog row action handlers
+  const handlePreviewBlog = async (blog: Blog) => {
+    if (blog.contentJson) {
+      setPreviewBlog(blog);
+      return;
+    }
+    try {
+      const editable = await apiClient.blogs.getEditable(blog.id);
+      setPreviewBlog({
+        ...blog,
+        contentJson: editable.latestContent,
+        content: JSON.stringify(editable.latestContent),
+      });
+    } catch {
+      if (blog.status === "PUBLISHED") {
+        const pub = await fetchBlogBySlug(blog.slug);
+        if (pub) {
+          setPreviewBlog(pub);
+          return;
+        }
+      }
+      setPreviewBlog(blog);
+    }
+  };
+
   const handleSubmitForReview = async (blog: Blog) => {
     try {
       await apiClient.blogs.submit(blog.id);
-      const updated = saveBlog({ ...blog, status: "UNDER_REVIEW" });
-      setBlogs((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
       setNotice(`Manuscript "${blog.title}" submitted to editorial review queue!`);
-      refreshBlogs();
-      refreshReviewQueue();
+      await Promise.all([refreshBlogs(), refreshReviewQueue()]);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "submission error";
-      const updated = saveBlog({ ...blog, status: "UNDER_REVIEW" });
-      setBlogs((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-      setNotice(`Manuscript "${blog.title}" submitted to review queue (${msg})`);
-      refreshBlogs();
-      refreshReviewQueue();
+      setNotice(`Failed to submit "${blog.title}": ${msg}`);
     }
-    setTimeout(() => setNotice(null), 3000);
+    setTimeout(() => setNotice(null), 3500);
   };
 
   const handlePublish = async (blog: Blog) => {
@@ -255,16 +406,12 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         await apiClient.reviewer.publish(blog.id);
         setNotice(`Approved and published "${blog.title}"!`);
       }
-      refreshBlogs();
-      refreshReviewQueue();
+      await Promise.all([refreshBlogs(), refreshReviewQueue()]);
     } catch (err: unknown) {
-      // Local fallback
-      const updated = saveBlog({ ...blog, status: "PUBLISHED" });
-      setBlogs((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-      const msg = err instanceof Error ? err.message : "local mode";
-      setNotice(`Updated status to PUBLISHED (${msg})`);
+      const msg = err instanceof Error ? err.message : "publish error";
+      setNotice(`Failed to publish "${blog.title}": ${msg}`);
     }
-    setTimeout(() => setNotice(null), 3000);
+    setTimeout(() => setNotice(null), 3500);
   };
 
   const handleArchive = async (blog: Blog) => {
@@ -276,13 +423,12 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
     try {
       await apiClient.blogs.archive(blog.id);
       setNotice(`Archived dispatch "${blog.title}".`);
-      refreshBlogs();
-    } catch {
-      const updated = saveBlog({ ...blog, status: "ARCHIVED" });
-      setBlogs((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-      setNotice(`Archived locally.`);
+      await refreshBlogs();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "archive error";
+      setNotice(`Failed to archive "${blog.title}": ${msg}`);
     }
-    setTimeout(() => setNotice(null), 3000);
+    setTimeout(() => setNotice(null), 3500);
   };
 
   const handleDelete = async (blog: Blog) => {
@@ -294,12 +440,12 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
     try {
       await apiClient.blogs.delete(blog.id);
       setNotice(`Deleted dispatch "${blog.title}".`);
-      refreshBlogs();
-    } catch {
-      setBlogs((prev) => prev.filter((b) => b.id !== blog.id));
-      setNotice(`Removed dispatch from view.`);
+      await refreshBlogs();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "delete error";
+      setNotice(`Failed to delete "${blog.title}": ${msg}`);
     }
-    setTimeout(() => setNotice(null), 3000);
+    setTimeout(() => setNotice(null), 3500);
   };
 
   const handleEditBlog = (blog: Blog) => {
@@ -322,14 +468,11 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         await apiClient.reviewer.publish(queueItem.id, "Approved for broadsheet publication", queueItem.latestRevisionVersion || 1);
       }
       setNotice(`Manuscript "${queueItem.title}" approved and published live!`);
+      await Promise.all([refreshReviewQueue(), refreshBlogs()]);
     } catch (err: unknown) {
-      console.warn("Backend publish notice:", err);
-      const localUpdated = saveBlog({ id: queueItem.id, title: queueItem.title, status: "PUBLISHED" });
-      setBlogs((prev) => prev.map((b) => (b.id === localUpdated.id ? localUpdated : b)));
-      setNotice(`Approved and published "${queueItem.title}"!`);
+      const msg = err instanceof Error ? err.message : "publish error";
+      setNotice(`Failed to publish "${queueItem.title}": ${msg}`);
     }
-    refreshReviewQueue();
-    refreshBlogs();
     setTimeout(() => setNotice(null), 3500);
   };
 
@@ -343,23 +486,63 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
     try {
       await apiClient.reviewer.reject(queueItem.id, reason, queueItem.latestRevisionVersion || 1);
       setNotice(`Revision requested for "${queueItem.title}".`);
+      await Promise.all([refreshReviewQueue(), refreshBlogs()]);
     } catch (err: unknown) {
-      console.warn("Backend reject notice:", err);
-      const localUpdated = saveBlog({
-        id: queueItem.id,
-        title: queueItem.title,
-        status: "REJECT",
-        rejectionReason: reason,
-      });
-      setBlogs((prev) => prev.map((b) => (b.id === localUpdated.id ? localUpdated : b)));
-      setNotice(`Revision requested for "${queueItem.title}".`);
+      const msg = err instanceof Error ? err.message : "reject error";
+      setNotice(`Failed to reject "${queueItem.title}": ${msg}`);
     }
-    refreshReviewQueue();
-    refreshBlogs();
     setTimeout(() => setNotice(null), 3500);
   };
 
-  const statusTabs: { key: BlogStatus | "REVIEW_QUEUE"; label: string }[] = [
+  // Admin writer role change (promote to REVIEWER or demote to READER)
+  const handleConfirmWriterRoleChange = async () => {
+    if (!writerRoleTarget) return;
+    setIsUpdatingWriterRole(true);
+    try {
+      await apiClient.admin.updateUserRole(
+        writerRoleTarget.user.id,
+        writerRoleTarget.nextRole
+      );
+      setNotice(
+        `${writerRoleTarget.user.name} updated to ${writerRoleTarget.nextRole}.`
+      );
+      setWriterRoleTarget(null);
+      await refreshWriters();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "role update failed";
+      setNotice(`Failed to update role: ${msg}`);
+    } finally {
+      setIsUpdatingWriterRole(false);
+    }
+    setTimeout(() => setNotice(null), 3500);
+  };
+
+  const handleQuickApplicationDecision = async (
+    app: WriterApplicationRecord,
+    decision: "approve" | "reject"
+  ) => {
+    try {
+      if (decision === "approve") {
+        await apiClient.admin.approveWriterApplication(app.id);
+        setNotice(`${app.user.name} approved and promoted to WRITER!`);
+      } else {
+        const note = window.prompt(
+          `Optional feedback for rejecting ${app.user.name}'s application:`,
+          ""
+        );
+        if (note === null) return;
+        await apiClient.admin.rejectWriterApplication(app.id, note || undefined);
+        setNotice(`Application from ${app.user.name} rejected.`);
+      }
+      await Promise.all([refreshAdminApplications(), refreshWriters()]);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "action failed";
+      setNotice(`Failed to ${decision} application: ${msg}`);
+    }
+    setTimeout(() => setNotice(null), 3500);
+  };
+
+  const statusTabs: { key: ActiveWorkbenchTab; label: string }[] = [
     { key: "ALL", label: "ALL DISPATCHES" },
     { key: "PUBLISHED", label: "PUBLISHED" },
     { key: "UNDER_REVIEW", label: "IN REVIEW" },
@@ -371,6 +554,11 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
 
   if (isReviewer || isAdmin) {
     statusTabs.push({ key: "REVIEW_QUEUE", label: "REVIEW QUEUE" });
+  }
+
+  if (isAdmin) {
+    statusTabs.push({ key: "WRITER_APPLICATIONS", label: "WRITER APPLICATIONS" });
+    statusTabs.push({ key: "MANAGE_WRITERS", label: "MANAGE WRITERS" });
   }
 
   // Not logged in gate: ask them to login first
@@ -570,6 +758,82 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         </div>
       </section>
 
+      {/* 1b. Reader CTA: Contribute to ACES Blogs */}
+      {user.role === "READER" && (() => {
+        const latestApp = myApplications[0] ?? null;
+        const isPending = latestApp?.status === "PENDING";
+        const isRejected = latestApp?.status === "REJECTED";
+        return (
+          <section className="border-4 border-[var(--border-black)] bg-[var(--bg-card)] p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-[6px_6px_0px_var(--border-black)]">
+            <div className="space-y-2 max-w-2xl">
+              <div className="flex items-center gap-2 font-mono text-xs font-black uppercase">
+                <span className="px-2 py-0.5 bg-[var(--text-main)] text-[var(--bg-canvas)]">
+                  READER PROGRAM
+                </span>
+                {isPending && (
+                  <span className="px-2 py-0.5 border border-[var(--border-black)] bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    APPLICATION UNDER REVIEW
+                  </span>
+                )}
+                {isRejected && (
+                  <span className="px-2 py-0.5 border border-[var(--border-black)] bg-red-200 text-red-900 dark:bg-red-900 dark:text-red-100">
+                    PREVIOUS APPLICATION REJECTED
+                  </span>
+                )}
+              </div>
+              <h2 className="font-heading text-2xl sm:text-3xl font-black uppercase text-[var(--text-main)] leading-none">
+                Contribute to ACES Blogs
+              </h2>
+              {isPending ? (
+                <p className="font-serif text-sm text-[var(--text-body)] leading-relaxed">
+                  Your application to become a <strong>WRITER</strong> was submitted on{" "}
+                  <strong>{new Date(latestApp.createdAt).toLocaleDateString()}</strong> for topics:{" "}
+                  <span className="font-mono text-xs font-bold">{latestApp.topics}</span>. An admin will review it shortly.
+                </p>
+              ) : (
+                <p className="font-serif text-sm text-[var(--text-body)] leading-relaxed">
+                  Want to publish technical dispatches, systems breakdowns, or engineering research on the ACES Gazette? Submit a short application to get promoted to the <strong>WRITER</strong> role.
+                </p>
+              )}
+              {isRejected && latestApp.adminNote && (
+                <div className="p-2.5 border-2 border-[var(--border-black)] bg-[var(--bg-muted)] font-serif text-xs text-[var(--text-body)]">
+                  <span className="font-mono text-[10px] font-black uppercase block mb-0.5 text-[var(--text-muted)]">
+                    ADMIN FEEDBACK:
+                  </span>
+                  {latestApp.adminNote}
+                </div>
+              )}
+            </div>
+            <div className="flex-shrink-0">
+              {isPending ? (
+                <button
+                  type="button"
+                  disabled
+                  className="btn-broadsheet text-xs py-3 px-5 opacity-60 cursor-not-allowed flex items-center gap-2"
+                >
+                  <Clock className="w-4 h-4" />
+                  <span>[ APPLICATION PENDING ]</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsApplyModalOpen(true)}
+                  className="btn-broadsheet btn-broadsheet-primary text-xs py-3 px-5 cursor-pointer flex items-center gap-2 shadow-[3px_3px_0px_var(--border-black)]"
+                >
+                  <PenTool className="w-4 h-4" />
+                  <span>
+                    {isRejected
+                      ? "[ ✎ RE-APPLY TO CONTRIBUTE ]"
+                      : "[ ✎ CONTRIBUTE TO ACES BLOGS ]"}
+                  </span>
+                </button>
+              )}
+            </div>
+          </section>
+        );
+      })()}
+
       {/* 2. Editorial Metrics */}
       <section className="border-3 border-[var(--border-black)] bg-[var(--bg-card)] p-5 space-y-4">
         <h2 className="font-heading text-xl sm:text-2xl font-black uppercase tracking-wider text-[var(--text-main)] border-b-2 border-[var(--border-black)] pb-2">
@@ -631,7 +895,11 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
             <span className="font-mono text-xs font-bold uppercase text-[var(--text-muted)] mt-1 block">
               {activeFilter === "REVIEW_QUEUE"
                 ? `REVIEW QUEUE · ${combinedReviewQueue.length} MANUSCRIPTS AWAITING REVIEW`
-                : `AUTHOR WORKBENCH · ${filteredBlogs.length} DISPATCHES`}
+                : activeFilter === "WRITER_APPLICATIONS"
+                  ? `ADMIN DESK · ${appCounts.pending} PENDING WRITER APPLICATIONS`
+                  : activeFilter === "MANAGE_WRITERS"
+                    ? `ADMIN DESK · ${writers.length} ACTIVE WRITERS`
+                    : `AUTHOR WORKBENCH · ${filteredBlogs.length} DISPATCHES`}
             </span>
           </div>
 
@@ -695,8 +963,228 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
           })}
         </div>
 
-        {/* Active Tab: REVIEW QUEUE VIEW */}
-        {activeFilter === "REVIEW_QUEUE" ? (
+        {/* Active Tab: WRITER APPLICATIONS (ADMIN) */}
+        {activeFilter === "WRITER_APPLICATIONS" && isAdmin ? (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 flex-wrap font-mono text-[11px] font-black uppercase">
+                {(["PENDING", "APPROVED", "REJECTED", "ALL"] as const).map((statusKey) => {
+                  const isSelected = appStatusFilter === statusKey;
+                  const badgeCount =
+                    statusKey === "PENDING"
+                      ? appCounts.pending
+                      : statusKey === "APPROVED"
+                        ? appCounts.approved
+                        : statusKey === "REJECTED"
+                          ? appCounts.rejected
+                          : appCounts.pending + appCounts.approved + appCounts.rejected;
+                  return (
+                    <button
+                      key={statusKey}
+                      type="button"
+                      onClick={() => setAppStatusFilter(statusKey)}
+                      className={`px-2.5 py-1 border-2 border-[var(--border-black)] cursor-pointer transition-colors ${
+                        isSelected
+                          ? "bg-[var(--text-main)] text-[var(--bg-canvas)]"
+                          : "bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--bg-muted)]"
+                      }`}
+                    >
+                      {statusKey} ({badgeCount})
+                    </button>
+                  );
+                })}
+              </div>
+              <input
+                type="text"
+                value={appSearchQuery}
+                onChange={(e) => setAppSearchQuery(e.target.value)}
+                placeholder="SEARCH NAME, EMAIL, TOPICS..."
+                className="h-9 px-3 bg-[var(--bg-card)] border-2 border-[var(--border-black)] font-mono text-xs font-bold uppercase text-[var(--text-main)] focus:outline-none min-w-[220px]"
+              />
+            </div>
+
+            {writerApplications.length === 0 ? (
+              <div className="border-2 border-dashed border-[var(--border-black)] p-12 text-center bg-[var(--bg-muted)] space-y-2 font-mono text-xs uppercase">
+                <FileText className="w-8 h-8 mx-auto text-[var(--text-muted)]" />
+                <div className="font-bold text-base">No Writer Applications Found</div>
+                <p className="text-[var(--text-muted)] font-serif lowercase">
+                  no applications match the current status filter or search query.
+                </p>
+              </div>
+            ) : (
+              writerApplications.map((app) => (
+                <div
+                  key={app.id}
+                  className="border-3 border-[var(--border-black)] bg-[var(--bg-card)] p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:shadow-[4px_4px_0px_var(--border-black)] transition-all"
+                >
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap font-mono text-xs font-bold uppercase">
+                      <span
+                        className={`px-2 py-0.5 border border-[var(--border-black)] text-[10px] font-black ${
+                          app.status === "APPROVED"
+                            ? "bg-green-200 text-green-900 dark:bg-green-900 dark:text-green-100"
+                            : app.status === "REJECTED"
+                              ? "bg-red-200 text-red-900 dark:bg-red-900 dark:text-red-100"
+                              : "bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+                        }`}
+                      >
+                        {app.status}
+                      </span>
+                      <span className="text-[var(--text-muted)]">
+                        {app.user.email}
+                      </span>
+                      <span className="text-[var(--text-muted)]">
+                        • APPLIED {new Date(app.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <h3 className="font-heading text-xl font-black uppercase text-[var(--text-main)]">
+                      {app.user.name}
+                    </h3>
+                    <div className="font-mono text-xs font-bold text-[var(--text-main)]">
+                      TOPICS: <span className="text-[var(--text-muted)]">{app.topics}</span>
+                    </div>
+                    <p className="font-serif text-xs text-[var(--text-muted)] line-clamp-2">
+                      {app.motivation}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedApplication(app)}
+                      className="btn-broadsheet text-xs py-1.5 px-3 cursor-pointer"
+                    >
+                      [ ☛ INSPECT ]
+                    </button>
+                    {app.status === "PENDING" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void handleQuickApplicationDecision(app, "approve")}
+                          className="btn-broadsheet btn-broadsheet-primary text-xs py-1.5 px-3 cursor-pointer flex items-center gap-1"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>[ ✔ APPROVE ]</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleQuickApplicationDecision(app, "reject")}
+                          className="btn-broadsheet text-xs py-1.5 px-3 text-red-600 dark:text-red-400 hover:!bg-red-600 hover:!text-white cursor-pointer flex items-center gap-1"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>[ ✕ REJECT ]</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : activeFilter === "MANAGE_WRITERS" && isAdmin ? (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="font-mono text-xs font-bold uppercase text-[var(--text-muted)]">
+                PROMOTE WRITERS TO <span className="text-[var(--text-main)]">REVIEWER</span> OR DEMOTE TO{" "}
+                <span className="text-[var(--text-main)]">READER</span>
+              </div>
+              <input
+                type="text"
+                value={writerSearchQuery}
+                onChange={(e) => setWriterSearchQuery(e.target.value)}
+                placeholder="SEARCH WRITER NAME OR EMAIL..."
+                className="h-9 px-3 bg-[var(--bg-card)] border-2 border-[var(--border-black)] font-mono text-xs font-bold uppercase text-[var(--text-main)] focus:outline-none min-w-[240px]"
+              />
+            </div>
+
+            {writers.length === 0 ? (
+              <div className="border-2 border-dashed border-[var(--border-black)] p-12 text-center bg-[var(--bg-muted)] space-y-2 font-mono text-xs uppercase">
+                <Users className="w-8 h-8 mx-auto text-[var(--text-muted)]" />
+                <div className="font-bold text-base">No Writers Found</div>
+                <p className="text-[var(--text-muted)] font-serif lowercase">
+                  no users currently hold the writer role matching your search.
+                </p>
+              </div>
+            ) : (
+              writers.map((w) => {
+                const wInitials = w.name
+                  ? w.name
+                      .split(" ")
+                      .map((p) => p[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()
+                  : "AC";
+                return (
+                  <div
+                    key={w.id}
+                    className="border-3 border-[var(--border-black)] bg-[var(--bg-card)] p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:shadow-[4px_4px_0px_var(--border-black)] transition-all"
+                  >
+                    <div className="flex items-center gap-4 min-w-0 flex-1">
+                      <div className="w-12 h-12 border-2 border-[var(--border-black)] bg-[var(--bg-muted)] flex items-center justify-center overflow-hidden flex-shrink-0">
+                        {w.profileImg ? (
+                          <img
+                            src={w.profileImg}
+                            alt={w.name}
+                            className="w-full h-full object-cover filter grayscale"
+                          />
+                        ) : (
+                          <span className="font-heading text-lg font-black text-[var(--text-main)]">
+                            {wInitials}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-heading text-xl font-black uppercase text-[var(--text-main)] truncate">
+                            {w.name}
+                          </h3>
+                          <span className="px-2 py-0.5 bg-[var(--text-main)] text-[var(--bg-canvas)] font-mono text-[10px] font-black uppercase">
+                            {w.role}
+                          </span>
+                          <span className="px-1.5 py-0.5 border border-[var(--border-black)] bg-[var(--bg-muted)] font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                            {w.status}
+                          </span>
+                        </div>
+                        <div className="font-mono text-xs text-[var(--text-muted)] truncate">
+                          {w.email} • JOINED {new Date(w.createdAt).toLocaleDateString()}
+                        </div>
+                        {w.bio && (
+                          <p className="font-serif text-xs text-[var(--text-body)] line-clamp-1 mt-0.5">
+                            {w.bio}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWriterRoleTarget({ user: w, nextRole: "REVIEWER" })
+                        }
+                        className="btn-broadsheet btn-broadsheet-primary text-xs py-1.5 px-3 cursor-pointer flex items-center gap-1.5"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                        <span>[ ▲ PROMOTE TO REVIEWER ]</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWriterRoleTarget({ user: w, nextRole: "READER" })
+                        }
+                        className="btn-broadsheet text-xs py-1.5 px-3 text-red-600 dark:text-red-400 hover:!bg-red-600 hover:!text-white cursor-pointer flex items-center gap-1.5"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                        <span>[ ▼ DEMOTE TO READER ]</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : activeFilter === "REVIEW_QUEUE" ? (
           <div className="space-y-4">
             {combinedReviewQueue.length === 0 ? (
               <div className="border-2 border-dashed border-[var(--border-black)] p-12 text-center bg-[var(--bg-muted)] space-y-2 font-mono text-xs uppercase">
@@ -736,7 +1224,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
 
                   <div className="flex items-center gap-2 flex-wrap flex-shrink-0">
                     <Link
-                      href={`/editor?id=${encodeURIComponent(item.id)}`}
+                      href={`/review/${encodeURIComponent(item.id)}`}
                       className="btn-broadsheet text-xs py-1.5 px-3 cursor-pointer"
                     >
                       [ ☛ INSPECT DRAFT ]
@@ -818,7 +1306,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                           </div>
 
                           <button
-                            onClick={() => setPreviewBlog(blog)}
+                            onClick={() => void handlePreviewBlog(blog)}
                             className="font-heading text-xl sm:text-2xl font-black uppercase text-left hover:underline text-[var(--text-main)] block cursor-pointer"
                           >
                             {blog.title}
@@ -852,7 +1340,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                       {/* Actions Cell */}
                       <div className="flex md:flex-col items-center justify-center gap-2 flex-shrink-0 pt-2 md:pt-0 border-t md:border-t-0 md:border-l-2 border-[var(--border-black)] md:pl-4">
                         <button
-                          onClick={() => setPreviewBlog(blog)}
+                          onClick={() => void handlePreviewBlog(blog)}
                           className="btn-broadsheet text-xs py-1 px-3 w-full cursor-pointer"
                         >
                           [ ☛ PREVIEW ]
@@ -877,7 +1365,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                           </button>
                         )}
 
-                        {blog.status !== "PUBLISHED" && (isAdmin || isReviewer) && (
+                        {blog.status !== "PUBLISHED" && isAdmin && (
                           <button
                             onClick={() => handlePublish(blog)}
                             className="btn-broadsheet btn-broadsheet-primary text-xs py-1 px-3 w-full cursor-pointer"
@@ -916,7 +1404,11 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         profile={profile}
-        onSave={(updated) => setCustomProfile(updated)}
+        onSave={(updated) => {
+          setCustomProfile(updated);
+          setNotice("Author credentials saved to database!");
+          setTimeout(() => setNotice(null), 3500);
+        }}
       />
 
       <ReaderModal
@@ -931,8 +1423,114 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         onSuccess={() => {
           refreshBlogs();
           refreshReviewQueue();
+          refreshMyApplications();
+          refreshAdminApplications();
+          refreshWriters();
         }}
       />
+
+      {/* Reader: Contribute to ACES Blogs Application Modal */}
+      <WriterApplicationModal
+        isOpen={isApplyModalOpen}
+        onClose={() => setIsApplyModalOpen(false)}
+        onSubmitted={(created) => {
+          setMyApplications((prev) => [created, ...prev]);
+          setNotice("Application submitted to Admin for review!");
+          setTimeout(() => setNotice(null), 3500);
+        }}
+      />
+
+      {/* Admin: Inspect Writer Application Modal */}
+      <WriterApplicationDetailModal
+        application={selectedApplication}
+        onClose={() => setSelectedApplication(null)}
+        onUpdated={(updated, action) => {
+          setNotice(
+            action === "APPROVED"
+              ? `${updated.user.name} approved and promoted to WRITER!`
+              : `Application from ${updated.user.name} rejected.`
+          );
+          setTimeout(() => setNotice(null), 3500);
+          void refreshAdminApplications();
+          void refreshWriters();
+        }}
+      />
+
+      {/* Admin: Confirm Writer Role Change Modal */}
+      {writerRoleTarget && (
+        <div
+          className="snappy-modal-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isUpdatingWriterRole) {
+              setWriterRoleTarget(null);
+            }
+          }}
+        >
+          <div className="snappy-modal-pane" style={{ maxWidth: "480px" }}>
+            <div className="snappy-modal-head">
+              <span className="snappy-modal-title">
+                {writerRoleTarget.nextRole === "REVIEWER"
+                  ? "PROMOTE WRITER TO REVIEWER"
+                  : "DEMOTE WRITER TO READER"}
+              </span>
+              <button
+                type="button"
+                disabled={isUpdatingWriterRole}
+                onClick={() => setWriterRoleTarget(null)}
+                className="font-mono text-sm font-black px-2 py-1 border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--text-main)] hover:text-[var(--bg-canvas)] cursor-pointer"
+              >
+                [ ✕ ]
+              </button>
+            </div>
+            <div className="snappy-modal-content space-y-4">
+              <p className="font-serif text-sm text-[var(--text-body)] leading-relaxed">
+                Are you sure you want to change{" "}
+                <strong className="text-[var(--text-main)]">
+                  {writerRoleTarget.user.name}
+                </strong>{" "}
+                ({writerRoleTarget.user.email}) from{" "}
+                <span className="font-mono text-xs font-black px-1.5 py-0.5 bg-[var(--bg-muted)] border border-[var(--border-black)]">
+                  WRITER
+                </span>{" "}
+                to{" "}
+                <span className="font-mono text-xs font-black px-1.5 py-0.5 bg-[var(--text-main)] text-[var(--bg-canvas)]">
+                  {writerRoleTarget.nextRole}
+                </span>
+                ?
+              </p>
+              <p className="font-mono text-[11px] text-[var(--text-muted)] uppercase">
+                This action will be recorded in the role change audit log.
+              </p>
+              <div className="pt-3 flex justify-end gap-3 border-t-2 border-[var(--border-black)]">
+                <button
+                  type="button"
+                  disabled={isUpdatingWriterRole}
+                  onClick={() => setWriterRoleTarget(null)}
+                  className="btn-broadsheet cursor-pointer"
+                >
+                  [ ✕ CANCEL ]
+                </button>
+                <button
+                  type="button"
+                  disabled={isUpdatingWriterRole}
+                  onClick={() => void handleConfirmWriterRoleChange()}
+                  className={`btn-broadsheet cursor-pointer ${
+                    writerRoleTarget.nextRole === "REVIEWER"
+                      ? "btn-broadsheet-primary"
+                      : "text-red-600 dark:text-red-400 hover:!bg-red-600 hover:!text-white"
+                  }`}
+                >
+                  {isUpdatingWriterRole
+                    ? "UPDATING..."
+                    : writerRoleTarget.nextRole === "REVIEWER"
+                      ? "[ ▲ CONFIRM PROMOTION ]"
+                      : "[ ▼ CONFIRM DEMOTION ]"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -163,23 +163,18 @@ export async function fetchMyAuthoredBlogs(params?: {
   category?: string;
   search?: string;
 }): Promise<Blog[]> {
-  try {
-    const res = await apiClient.blogs.listMine({
-      status: params?.status,
-      category: params?.category,
-      search: params?.search,
-      limit: 100,
-    });
-    if (res?.items && Array.isArray(res.items)) {
-      return res.items.map((item) =>
-        transformBackendBlogToFrontendBlog(item as BackendBlogItem)
-      );
-    }
-  } catch (err) {
-    console.warn("fetchMyAuthoredBlogs failed, falling back to local blogs:", err);
+  const res = await apiClient.blogs.listMine({
+    status: params?.status,
+    category: params?.category,
+    search: params?.search,
+    limit: 100,
+  });
+  if (res?.items && Array.isArray(res.items)) {
+    return res.items.map((item) =>
+      transformBackendBlogToFrontendBlog(item as BackendBlogItem)
+    );
   }
-
-  return getAllBlogs();
+  return [];
 }
 
 /**

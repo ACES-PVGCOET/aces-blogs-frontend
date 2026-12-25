@@ -45,6 +45,35 @@ export class ApiError extends Error {
   }
 }
 
+export interface WriterApplicationRecord {
+  id: string;
+  userId: string;
+  motivation: string;
+  topics: string;
+  sampleUrl: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  adminNote: string | null;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    profileImg: string | null;
+    bio: string | null;
+    linkedIn: string | null;
+    role: string;
+    status: string;
+    createdAt: string;
+  };
+  reviewedBy: {
+    id: string;
+    name: string;
+  } | null;
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -128,6 +157,31 @@ export const apiClient = {
       return res;
     },
 
+    async signup(name: string, email: string, password: string) {
+      const res = await request<{
+        accessToken: string;
+        user: {
+          id: string;
+          name: string;
+          email: string;
+          bio: string | null;
+          profileImg: string | null;
+          linkedIn: string | null;
+          role: string;
+          status: string;
+          createdAt: string;
+          updatedAt: string;
+        };
+      }>("/auth/signup", {
+        method: "POST",
+        body: JSON.stringify({ name, email, password }),
+      });
+      if (res?.accessToken) {
+        setStoredToken(res.accessToken);
+      }
+      return res;
+    },
+
     async logout() {
       try {
         await request("/auth/logout", { method: "POST" });
@@ -169,7 +223,12 @@ export const apiClient = {
       }>("/users/me");
     },
 
-    async updateMe(dto: { bio?: string; profileImg?: string; linkedIn?: string }) {
+    async updateMe(dto: {
+      name?: string;
+      bio?: string;
+      profileImg?: string | null;
+      linkedIn?: string | null;
+    }) {
       return request<{
         id: string;
         name: string;
@@ -179,6 +238,8 @@ export const apiClient = {
         linkedIn: string | null;
         role: string;
         status: string;
+        createdAt: string;
+        updatedAt: string;
       }>("/users/me", {
         method: "PATCH",
         body: JSON.stringify(dto),
@@ -327,6 +388,7 @@ export const apiClient = {
           bio: string | null;
         };
         latestContent: Record<string, unknown>;
+        publishedContent?: Record<string, unknown> | null;
       }>(`/blogs/${encodeURIComponent(id)}/editable`);
     },
 
@@ -363,9 +425,38 @@ export const apiClient = {
     ) {
       return request<{
         id: string;
-        version: number;
-        content: Record<string, unknown>;
+        status: string;
+        latestRevisionVersion: number;
+        latestPublishedVersion: number | null;
+        latestContent: Record<string, unknown>;
       }>(`/blogs/${encodeURIComponent(id)}/content`, {
+        method: "PATCH",
+        body: JSON.stringify(dto),
+      });
+    },
+
+    async updateMeta(
+      id: string,
+      dto: {
+        title?: string;
+        excerpt?: string;
+        thumbnailUrl?: string | null;
+        category?: string;
+        tags?: string[];
+      }
+    ) {
+      return request<{
+        id: string;
+        title: string;
+        slug: string;
+        excerpt: string | null;
+        thumbnailUrl: string | null;
+        category: string;
+        tags: string[];
+        status: string;
+        latestRevisionVersion: number;
+        latestPublishedVersion: number | null;
+      }>(`/blogs/${encodeURIComponent(id)}`, {
         method: "PATCH",
         body: JSON.stringify(dto),
       });
@@ -401,10 +492,14 @@ export const apiClient = {
           id: string;
           title: string;
           slug: string;
+          excerpt?: string | null;
           category: string;
           status: string;
+          latestRevisionVersion: number;
+          latestPublishedVersion: number | null;
           submittedAt: string | null;
-          author: { id: string; name: string };
+          modifiedAt?: string;
+          author: { id: string; name: string; profileImg?: string | null };
         }>
       >("/reviewer/blogs-to-review");
     },
@@ -423,6 +518,18 @@ export const apiClient = {
       return request<{
         blogId: string;
         title: string;
+        slug?: string;
+        category?: string;
+        excerpt?: string | null;
+        tags?: string[];
+        thumbnailUrl?: string | null;
+        status?: string;
+        submittedAt?: string | null;
+        author?: {
+          id: string;
+          name: string;
+          profileImg?: string | null;
+        };
         draftVersion: number;
         publishedVersion: number | null;
         draftContent: Record<string, unknown>;
@@ -452,12 +559,150 @@ export const apiClient = {
     },
   },
 
-  // Admin Direct Publishing
+  // Admin Direct Publishing & Management
   admin: {
+    async getBlog(id: string) {
+      return request<{
+        id: string;
+        title: string;
+        slug: string;
+        excerpt: string | null;
+        thumbnailUrl: string | null;
+        category: string;
+        tags: string[];
+        authorId: string;
+        reviewerId: string | null;
+        status: string;
+        latestRevisionVersion: number;
+        latestPublishedVersion: number | null;
+        reviewNote: string | null;
+        submittedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        modifiedAt: string;
+        content: Record<string, unknown> | null;
+      }>(`/admin/blogs/${encodeURIComponent(id)}`);
+    },
+
     async publishBlog(id: string) {
       return request(`/admin/blogs/${encodeURIComponent(id)}/publish`, {
         method: "POST",
       });
+    },
+
+    async listUsers(params?: {
+      role?: string;
+      status?: string;
+      search?: string;
+      page?: number;
+      limit?: number;
+    }) {
+      const query = new URLSearchParams();
+      if (params?.role) query.set("role", params.role);
+      if (params?.status) query.set("status", params.status);
+      if (params?.search) query.set("search", params.search);
+      if (params?.page) query.set("page", String(params.page));
+      if (params?.limit) query.set("limit", String(params.limit));
+      const qs = query.toString();
+      return request<{
+        items: Array<{
+          id: string;
+          name: string;
+          email: string;
+          profileImg: string | null;
+          linkedIn: string | null;
+          bio: string | null;
+          role: string;
+          status: string;
+          createdAt: string;
+          updatedAt: string;
+        }>;
+        total: number;
+        page: number;
+        limit: number;
+      }>(`/admin/users${qs ? `?${qs}` : ""}`);
+    },
+
+    async updateUserRole(id: string, role: "READER" | "WRITER" | "REVIEWER" | "ADMIN") {
+      return request<{
+        id: string;
+        name: string;
+        email: string;
+        role: string;
+        status: string;
+      }>(`/admin/users/${encodeURIComponent(id)}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role }),
+      });
+    },
+
+    async listWriterApplications(params?: {
+      status?: "PENDING" | "APPROVED" | "REJECTED";
+      search?: string;
+      page?: number;
+      limit?: number;
+    }) {
+      const query = new URLSearchParams();
+      if (params?.status) query.set("status", params.status);
+      if (params?.search) query.set("search", params.search);
+      if (params?.page) query.set("page", String(params.page));
+      if (params?.limit) query.set("limit", String(params.limit));
+      const qs = query.toString();
+      return request<{
+        items: WriterApplicationRecord[];
+        total: number;
+        page: number;
+        limit: number;
+        counts: { pending: number; approved: number; rejected: number };
+      }>(`/admin/writer-applications${qs ? `?${qs}` : ""}`);
+    },
+
+    async getWriterApplication(id: string) {
+      return request<WriterApplicationRecord>(
+        `/admin/writer-applications/${encodeURIComponent(id)}`
+      );
+    },
+
+    async approveWriterApplication(id: string, adminNote?: string) {
+      return request<WriterApplicationRecord>(
+        `/admin/writer-applications/${encodeURIComponent(id)}/approve`,
+        {
+          method: "POST",
+          body: JSON.stringify({ adminNote: adminNote?.trim() || undefined }),
+        }
+      );
+    },
+
+    async rejectWriterApplication(id: string, adminNote?: string) {
+      return request<WriterApplicationRecord>(
+        `/admin/writer-applications/${encodeURIComponent(id)}/reject`,
+        {
+          method: "POST",
+          body: JSON.stringify({ adminNote: adminNote?.trim() || undefined }),
+        }
+      );
+    },
+  },
+
+  // Writer Applications (Reader)
+  writerApplications: {
+    async submit(dto: {
+      motivation: string;
+      topics: string;
+      sampleUrl?: string;
+    }) {
+      return request<WriterApplicationRecord>("/writer-applications", {
+        method: "POST",
+        body: JSON.stringify({
+          motivation: dto.motivation.trim(),
+          topics: dto.topics.trim(),
+          sampleUrl: dto.sampleUrl?.trim() || undefined,
+        }),
+      });
+    },
+
+    async getMine() {
+      return request<WriterApplicationRecord[]>("/writer-applications/mine");
     },
   },
 

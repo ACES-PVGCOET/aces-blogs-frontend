@@ -4,8 +4,8 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import LoginModal from "@/components/LoginModal";
-import { LogIn, LogOut, User as UserIcon } from "lucide-react";
+import LoginModal, { type AuthModalMode } from "@/components/LoginModal";
+import { LogIn, LogOut, User as UserIcon, UserPlus } from "lucide-react";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -15,7 +15,13 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const openAuthModal = (mode: AuthModalMode) => {
+    setAuthModalMode(mode);
+    setIsLoginModalOpen(true);
+  };
 
   useEffect(() => {
     const currentTheme =
@@ -201,14 +207,28 @@ export default function Navbar() {
                 </button>
               </div>
             ) : (
-              <button
-                onClick={() => setIsLoginModalOpen(true)}
-                className="inline-flex items-center gap-1.5 h-9 px-3 border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] font-mono text-xs font-black uppercase hover:bg-[var(--text-main)] hover:text-[var(--bg-canvas)] transition-colors cursor-pointer"
-                title="Log in"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>[ ☛ LOGIN ]</span>
-              </button>
+              <div className="hidden sm:flex items-center gap-2">
+                <button
+                  onClick={() => openAuthModal("login")}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] font-mono text-xs font-black uppercase hover:bg-[var(--text-main)] hover:text-[var(--bg-canvas)] transition-colors cursor-pointer"
+                  title="Log in"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>LOGIN</span>
+                </button>
+                <button
+                  onClick={() => openAuthModal("signup")}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 border-2 border-[var(--border-black)] font-mono text-xs font-black uppercase hover:opacity-90 transition-opacity cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--text-main)",
+                    color: "var(--bg-canvas)",
+                  }}
+                  title="Sign up"
+                >
+                  <UserPlus className="w-3.5 h-3.5" style={{ color: "var(--bg-canvas)" }} />
+                  <span style={{ color: "var(--bg-canvas)" }}>SIGN UP</span>
+                </button>
+              </div>
             )}
 
             <button
@@ -275,20 +295,32 @@ export default function Navbar() {
                 </button>
               </div>
             ) : (
-              <button
-                onClick={() => {
-                  setIsLoginModalOpen(true);
-                  setMobileMenuOpen(false);
-                }}
-                className="py-2 px-3 border-2 border-[var(--border-black)] text-center font-black cursor-pointer flex items-center justify-center gap-1.5"
-                style={{
-                  backgroundColor: "var(--text-main)",
-                  color: "var(--bg-canvas)",
-                }}
-              >
-                <LogIn className="w-3.5 h-3.5" style={{ color: "var(--bg-canvas)" }} />
-                <span style={{ color: "var(--bg-canvas)" }}>[ ☛ LOGIN ]</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => {
+                    openAuthModal("login");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="py-2 px-3 border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] text-center font-black cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>LOGIN</span>
+                </button>
+                <button
+                  onClick={() => {
+                    openAuthModal("signup");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="py-2 px-3 border-2 border-[var(--border-black)] text-center font-black cursor-pointer flex items-center justify-center gap-1.5"
+                  style={{
+                    backgroundColor: "var(--text-main)",
+                    color: "var(--bg-canvas)",
+                  }}
+                >
+                  <UserPlus className="w-3.5 h-3.5" style={{ color: "var(--bg-canvas)" }} />
+                  <span style={{ color: "var(--bg-canvas)" }}>SIGN UP</span>
+                </button>
+              </div>
             )}
 
             {navLinks.map((link) => {
@@ -330,10 +362,11 @@ export default function Navbar() {
         )}
       </header>
 
-      {/* Login Dialog Modal */}
+      {/* Login / Sign Up Dialog Modal */}
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
+        initialMode={authModalMode}
       />
     </>
   );

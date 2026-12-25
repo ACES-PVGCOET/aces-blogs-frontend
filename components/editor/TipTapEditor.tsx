@@ -44,7 +44,7 @@ export default function TipTapEditor({
       }),
       Image.configure({
         inline: false,
-        allowBase64: true,
+        allowBase64: false,
         HTMLAttributes: {
           class: "editor-image border-3 border-[var(--border-black)] my-4 max-w-full h-auto mx-auto",
         },
