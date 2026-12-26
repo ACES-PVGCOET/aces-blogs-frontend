@@ -36,7 +36,7 @@ export default function RankingPage() {
         </h1>
         <p className="font-serif text-sm text-[var(--text-muted)] mt-2 max-w-2xl">
           Technical rankings for engineering pods, research cells, and systems guilds based on
-          verified dispatches, peer code audits, and compiler contributions.
+          verified posts, peer code audits, and compiler contributions.
         </p>
       </section>
 
@@ -164,12 +164,12 @@ export default function RankingPage() {
           ACES Ranking Scoring Protocol
         </h4>
         <p className="font-serif text-xs leading-relaxed text-[var(--text-muted)]">
-          Points are awarded for published research dispatches, passing faculty
+          Points are awarded for published research posts, passing faculty
           peer accreditation, and conducting architectural reviews on student submissions.
         </p>
         <div className="pt-2">
           <Link href="/editor" className="btn-broadsheet text-xs">
-            ➔ SUBMIT DISPATCH TO EARN POD POINTS
+            ➔ SUBMIT POST TO EARN POD POINTS
           </Link>
         </div>
       </div>

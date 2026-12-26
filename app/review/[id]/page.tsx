@@ -102,7 +102,7 @@ export default function ReviewerInspectionPage({ params }: ReviewPageProps) {
     if (!comparison) return;
     setIsSubmittingDecision(true);
     setNotice(null);
-    const note = feedback.trim() || "Approved for broadsheet publication";
+    const note = feedback.trim() || "Approved for publication";
 
     try {
       if (isAdmin) {

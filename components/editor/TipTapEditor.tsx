@@ -53,7 +53,7 @@ export default function TipTapEditor({
         multicolor: true,
       }),
       Placeholder.configure({
-        placeholder: "Write your technical analysis, proof, or architecture dispatch here...",
+        placeholder: "Write your technical analysis, proof, or architecture post here...",
       }),
     ],
     content: initialContent,
@@ -99,7 +99,7 @@ export default function TipTapEditor({
           <span className="bg-[var(--text-main)] text-[var(--bg-canvas)] px-1.5 py-0.5">
             TIPTAP ENGINE
           </span>
-          <span className="text-[var(--text-main)]">RICH BROADSHEET COMPOSER</span>
+          <span className="text-[var(--text-main)]">RICH TEXT COMPOSER</span>
         </div>
         <div className="flex items-center gap-3">
           <span>WYSIWYG MODE</span>
@@ -129,7 +129,7 @@ export default function TipTapEditor({
           <span className="px-1 border border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] text-[10px]">
             JSON STORAGE READY
           </span>
-          <span className="text-[10px]">ACES BROADSHEET FORMAT</span>
+          <span className="text-[10px]">ACES BLOGS FORMAT</span>
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import confetti from "canvas-confetti";
+import { X } from "lucide-react";
 
 export default function WelcomePreviewModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -85,31 +86,31 @@ export default function WelcomePreviewModal() {
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="w-full max-w-lg border-4 border-[var(--border-black)] bg-[var(--bg-card)] shadow-[10px_10px_0px_var(--border-black)] animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full max-w-lg border border-[var(--border-control)] bg-[var(--bg-card)] animate-in fade-in zoom-in-95 duration-150">
         {/* Folio Masthead Bar */}
-        <div className="flex items-center justify-between border-b-3 border-[var(--border-black)] bg-[var(--bg-muted)] px-4 py-2.5 font-mono text-xs font-black uppercase text-[var(--text-muted)]">
+        <div className="flex items-center justify-between border-b border-[var(--border-soft)] bg-[var(--bg-muted)] px-4 py-2.5 font-mono text-xs font-black uppercase text-[var(--text-muted)]">
           <div className="flex items-center gap-2">
-            <span className="bg-[var(--text-main)] px-1.5 py-0.5 text-[var(--bg-canvas)]">
+            <span className="bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[var(--text-main)]">
               PREVIEW DESK
             </span>
-            <span className="text-[var(--text-main)]">EARLY ACCESS DISPATCH</span>
+            <span className="text-[var(--text-main)]">EARLY ACCESS POST</span>
           </div>
           <button
             onClick={handleClose}
-            className="text-base font-bold text-[var(--text-main)] hover:opacity-70 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center text-[var(--text-main)] hover:opacity-70 cursor-pointer"
             aria-label="Close dialog"
           >
-            ✕
+            <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Header */}
-        <div className="p-6 pb-4 border-b-2 border-[var(--border-black)] bg-[var(--bg-card)]">
-          <div className="inline-flex items-center gap-1.5 mb-2 font-mono text-[10px] font-black uppercase tracking-wider px-2 py-0.5 border border-[var(--border-black)] bg-amber-400 text-black">
-            ★ PREVIEW RELEASE
+        <div className="p-6 pb-4 border-b border-[var(--border-soft)] bg-[var(--bg-card)]">
+          <div className="inline-flex items-center gap-1.5 mb-2 font-mono text-[10px] font-black uppercase tracking-wider px-2 py-0.5 border border-[var(--border-soft)] bg-[var(--bg-muted)] text-[var(--text-main)]">
+            PREVIEW RELEASE
           </div>
           <h2 className="font-heading text-2xl sm:text-3xl font-black uppercase tracking-tight text-[var(--text-main)] leading-tight">
-            Welcome to ACES Blogs! 👋
+            Welcome to ACES Blogs!
           </h2>
         </div>
 
@@ -131,7 +132,7 @@ export default function WelcomePreviewModal() {
             </a>
             . Your feedback makes a huge difference!
           </p>
-          <div className="pt-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-t border-[var(--border-black)]/30">
+          <div className="pt-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-t border-[var(--border-soft)]">
             <div>Happy reading,</div>
             <div className="text-[var(--text-main)] font-black text-sm mt-0.5">
               The Dev Team
@@ -143,9 +144,9 @@ export default function WelcomePreviewModal() {
         <div className="p-4 sm:p-6 pt-0 flex items-center justify-end">
           <button
             onClick={handleClose}
-            className="w-full sm:w-auto px-5 py-2.5 border-2 border-[var(--border-black)] bg-[var(--text-main)] text-[var(--bg-canvas)] font-mono text-xs font-black uppercase tracking-wider hover:opacity-90 cursor-pointer shadow-[3px_3px_0px_var(--border-black)]"
+            className="btn-broadsheet btn-broadsheet-primary w-full sm:w-auto font-mono text-xs font-black uppercase tracking-wider"
           >
-            [ ☛ EXPLORE ACES BLOGS ]
+            EXPLORE ACES BLOGS
           </button>
         </div>
       </div>

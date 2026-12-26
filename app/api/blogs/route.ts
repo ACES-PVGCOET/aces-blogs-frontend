@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
         (body.title || "new-dispatch")
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-"),
-      title: body.title || "Untitled Dispatch",
+      title: body.title || "Untitled post",
       thumbnail: body.thumbnail || "",
       author: body.author || "contributor",
       authorName: body.authorName || "ACES Contributor",

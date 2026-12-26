@@ -292,7 +292,7 @@ function EditorContent() {
           slug: `${slugBase || "dispatch"}-${Date.now()}`,
           category: category.trim() || "General",
           tags: tagArray.length > 0 ? tagArray : ["engineering"],
-          excerpt: excerpt.trim() || `${title.trim()} — Technical dispatch.`,
+          excerpt: excerpt.trim() || `${title.trim()} — Technical post.`,
           thumbnailUrl: trimmedThumb || undefined,
           content: contentJson as Record<string, unknown>,
           submitForReview: action === "UNDER_REVIEW",
@@ -318,7 +318,7 @@ function EditorContent() {
             title: title.trim(),
             category: category.trim() || "General",
             tags: tagArray.length > 0 ? tagArray : ["engineering"],
-            excerpt: excerpt.trim() || `${title.trim()} — Technical dispatch.`,
+            excerpt: excerpt.trim() || `${title.trim()} — Technical post.`,
             thumbnailUrl: trimmedThumb || null,
           });
         }
@@ -348,7 +348,7 @@ function EditorContent() {
       }
 
       if (currentStatus === "PUBLISHED") {
-        setMessage({ text: "Manuscript published live to the ACES Gazette!" });
+        setMessage({ text: "Manuscript published live to ACES Blogs!" });
       } else if (currentStatus === "UNDER_REVIEW") {
         setMessage({ text: "Manuscript saved to DB and submitted to ACES Editorial Committee for review!" });
       } else if (currentStatus === "REVISION_DRAFT") {
@@ -377,7 +377,7 @@ function EditorContent() {
         try {
           await apiClient.admin.publishBlog(blogId);
         } catch {
-          await apiClient.reviewer.publish(blogId, "Approved for broadsheet publication", latestRevisionVersion);
+          await apiClient.reviewer.publish(blogId, "Approved for publication", latestRevisionVersion);
         }
       } else {
         try {
@@ -385,7 +385,7 @@ function EditorContent() {
         } catch {
           // May already be claimed
         }
-        await apiClient.reviewer.publish(blogId, "Approved for broadsheet publication", latestRevisionVersion);
+        await apiClient.reviewer.publish(blogId, "Approved for publication", latestRevisionVersion);
       }
       setStatus("PUBLISHED");
       setMessage({ text: "Manuscript approved and published live!" });
@@ -448,7 +448,7 @@ function EditorContent() {
             Author Login Required
           </h1>
           <p className="font-serif text-sm sm:text-base text-[var(--text-muted)] max-w-lg mx-auto leading-relaxed">
-            Manuscripts are persisted directly to the ACES editorial database. Please log in with your fellow credentials to compose or edit dispatches.
+            Manuscripts are persisted directly to the ACES editorial database. Please log in with your fellow credentials to compose or edit posts.
           </p>
         </div>
         <div className="pt-2 flex justify-center">
@@ -468,18 +468,14 @@ function EditorContent() {
   if (!isWriter && !(editId && isReviewer)) {
     return (
       <div className="border-4 border-[var(--border-black)] bg-[var(--bg-card)] p-8 sm:p-12 text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--text-main)] text-[var(--bg-canvas)] font-mono text-xs font-black uppercase">
-          <Lock className="w-3.5 h-3.5" />
-          <span>WRITER PRIVILEGES REQUIRED</span>
-        </div>
         <h1 className="font-heading text-2xl sm:text-4xl font-black uppercase text-[var(--text-main)]">
-          Role: {user.role}
+          You can't write posts yet
         </h1>
         <p className="font-serif text-sm text-[var(--text-muted)] max-w-lg mx-auto">
-          Your account currently has <strong>{user.role}</strong> access. Only approved Writers and Administrators can create or edit manuscripts.
+          Apply to become a writer from your profile.
         </p>
         <Link href="/feed" className="btn-broadsheet inline-block mt-2">
-          ← RETURN TO GLOBAL FEED
+          ← RETURN TO ALL POSTS
         </Link>
       </div>
     );
@@ -513,7 +509,7 @@ function EditorContent() {
           </Link>
           <span className="text-[var(--text-muted)]">•</span>
           <span className="font-black text-[var(--text-main)]">
-            {blogId ? `MANUSCRIPT #${blogId.slice(0, 8)} (v${latestRevisionVersion})` : "NEW TECHNICAL DISPATCH"}
+            {blogId ? `MANUSCRIPT #${blogId.slice(0, 8)} (v${latestRevisionVersion})` : "NEW TECHNICAL POST"}
           </span>
           <span className={`snappy-status-pill ${status.toLowerCase()}`}>
             {status.replace(/_/g, " ")}
@@ -840,7 +836,7 @@ function EditorContent() {
 
           <div className="flex flex-col">
             <div className="font-mono text-xs font-black uppercase text-[var(--text-muted)] mb-2 flex items-center justify-between">
-              <span>LIVE BROADSHEET PROOF PREVIEW</span>
+              <span>LIVE POST PREVIEW</span>
               <span>SYNCHRONIZED</span>
             </div>
             <div className="max-h-[850px] overflow-y-auto">
@@ -889,7 +885,7 @@ export default function EditorPage() {
     <Suspense
       fallback={
         <div className="p-12 text-center font-mono text-sm uppercase">
-          LOADING DEDICATED BROADSHEET EDITOR...
+          LOADING EDITOR...
         </div>
       }
     >

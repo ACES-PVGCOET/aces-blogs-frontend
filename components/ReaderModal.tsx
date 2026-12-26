@@ -104,7 +104,7 @@ export default function ReaderModal({
             href={`/blog/${blog.slug || blog.id}`}
             className="btn-broadsheet btn-broadsheet-primary"
           >
-            ➔ OPEN FULL DISPATCH PAGE
+            ➔ OPEN FULL POST
           </Link>
         </div>
       </div>

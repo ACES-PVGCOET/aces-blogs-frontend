@@ -6,7 +6,7 @@ interface ProfilePageProps {
 }
 
 export const metadata = {
-  title: "Fellow Profile & Dispatches · ACES Broadsheet Gazette",
+  title: "Fellow Profile & Posts · ACES Blogs",
 };
 
 async function ProfilePageInner({ params }: ProfilePageProps) {

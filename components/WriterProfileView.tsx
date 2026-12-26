@@ -416,13 +416,13 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
 
   const handleArchive = async (blog: Blog) => {
     const confirmed = window.confirm(
-      `Archive "${blog.title}"?\nThis will mark the dispatch as historical read-only.`
+      `Archive "${blog.title}"?\nThis will mark the post as historical read-only.`
     );
     if (!confirmed) return;
 
     try {
       await apiClient.blogs.archive(blog.id);
-      setNotice(`Archived dispatch "${blog.title}".`);
+      setNotice(`Archived post "${blog.title}".`);
       await refreshBlogs();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "archive error";
@@ -433,13 +433,13 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
 
   const handleDelete = async (blog: Blog) => {
     const confirmed = window.confirm(
-      `Delete dispatch "${blog.title}"?\nThis will remove it from the broadsheet registry.`
+      `Delete post "${blog.title}"?\nThis will remove it from the site.`
     );
     if (!confirmed) return;
 
     try {
       await apiClient.blogs.delete(blog.id);
-      setNotice(`Deleted dispatch "${blog.title}".`);
+      setNotice(`Deleted post "${blog.title}".`);
       await refreshBlogs();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "delete error";
@@ -459,13 +459,13 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         try {
           await apiClient.admin.publishBlog(queueItem.id);
         } catch {
-          await apiClient.reviewer.publish(queueItem.id, "Approved for broadsheet publication", queueItem.latestRevisionVersion || 1);
+          await apiClient.reviewer.publish(queueItem.id, "Approved for publication", queueItem.latestRevisionVersion || 1);
         }
       } else {
         try {
           await apiClient.reviewer.startReview(queueItem.id, "Starting review", queueItem.latestRevisionVersion || 1);
         } catch {}
-        await apiClient.reviewer.publish(queueItem.id, "Approved for broadsheet publication", queueItem.latestRevisionVersion || 1);
+        await apiClient.reviewer.publish(queueItem.id, "Approved for publication", queueItem.latestRevisionVersion || 1);
       }
       setNotice(`Manuscript "${queueItem.title}" approved and published live!`);
       await Promise.all([refreshReviewQueue(), refreshBlogs()]);
@@ -543,7 +543,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
   };
 
   const statusTabs: { key: ActiveWorkbenchTab; label: string }[] = [
-    { key: "ALL", label: "ALL DISPATCHES" },
+    { key: "ALL", label: "ALL POSTS" },
     { key: "PUBLISHED", label: "PUBLISHED" },
     { key: "UNDER_REVIEW", label: "IN REVIEW" },
     { key: "DRAFT", label: "DRAFTS" },
@@ -584,7 +584,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
             Fellow Profile Restricted
           </h1>
           <p className="font-serif text-sm sm:text-base text-[var(--text-muted)] max-w-lg mx-auto leading-relaxed">
-            Access to author credentials, editorial workbench, and personal dispatch archives is restricted to registered ACES fellows. Please log in with your credentials to access your profile.
+            Access to author credentials, editorial workbench, and personal post archives is restricted to registered ACES fellows. Please log in with your credentials to access your profile.
           </p>
         </div>
         <div className="pt-2 flex justify-center">
@@ -668,7 +668,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                   isSubscribed ? "btn-broadsheet-primary" : ""
                 }`}
               >
-                {isSubscribed ? "✓ SUBSCRIBED" : "SUBSCRIBE TO DISPATCHES"}
+                {isSubscribed ? "✓ SUBSCRIBED" : "SUBSCRIBE"}
               </button>
             </div>
           </div>
@@ -718,7 +718,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
             {/* Bio compartment */}
             <div className="p-6 space-y-3 flex-1">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                BIOGRAPHY &amp; BEAT
+                ABOUT
               </span>
               {profile.bio ? (
                 <>
@@ -740,19 +740,9 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                 </>
               ) : (
                 <p className="font-serif text-xs italic text-[var(--text-muted)]">
-                  No biography provided yet. Click [ ✎ EDIT PROFILE ] to add your research beat.
+                  Add a short bio.
                 </p>
               )}
-
-              {/* Signature Row */}
-              <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--text-muted)] uppercase">
-                <div>
-                  <span className="font-bold">AUTHOR: </span>
-                  <span className="italic font-serif font-black text-[var(--text-main)]">
-                    {profile.name} {user?.role ? `(${user.role})` : ""}
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -767,9 +757,6 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
           <section className="border-4 border-[var(--border-black)] bg-[var(--bg-card)] p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-[6px_6px_0px_var(--border-black)]">
             <div className="space-y-2 max-w-2xl">
               <div className="flex items-center gap-2 font-mono text-xs font-black uppercase">
-                <span className="px-2 py-0.5 bg-[var(--text-main)] text-[var(--bg-canvas)]">
-                  READER PROGRAM
-                </span>
                 {isPending && (
                   <span className="px-2 py-0.5 border border-[var(--border-black)] bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 inline-flex items-center gap-1">
                     <Clock className="w-3 h-3" />
@@ -793,7 +780,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                 </p>
               ) : (
                 <p className="font-serif text-sm text-[var(--text-body)] leading-relaxed">
-                  Want to publish technical dispatches, systems breakdowns, or engineering research on the ACES Gazette? Submit a short application to get promoted to the <strong>WRITER</strong> role.
+                  Want to write? Send a short application to become a writer.
                 </p>
               )}
               {isRejected && latestApp.adminNote && (
@@ -822,11 +809,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                   className="btn-broadsheet btn-broadsheet-primary text-xs py-3 px-5 cursor-pointer flex items-center gap-2 shadow-[3px_3px_0px_var(--border-black)]"
                 >
                   <PenTool className="w-4 h-4" />
-                  <span>
-                    {isRejected
-                      ? "[ ✎ RE-APPLY TO CONTRIBUTE ]"
-                      : "[ ✎ CONTRIBUTE TO ACES BLOGS ]"}
-                  </span>
+                  <span>[ ✎ APPLY TO WRITE ]</span>
                 </button>
               )}
             </div>
@@ -837,20 +820,20 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
       {/* 2. Editorial Metrics */}
       <section className="border-3 border-[var(--border-black)] bg-[var(--bg-card)] p-5 space-y-4">
         <h2 className="font-heading text-xl sm:text-2xl font-black uppercase tracking-wider text-[var(--text-main)] border-b-2 border-[var(--border-black)] pb-2">
-          Editorial Ledger
+          Your stats
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="border-2 border-[var(--border-black)] p-4 bg-[var(--bg-muted)] flex flex-col justify-between">
             <div className="font-mono text-xs font-black uppercase text-[var(--text-muted)]">
-              ■ ALL DISPATCHES
+              ■ ALL POSTS
             </div>
             <div className="pt-4">
               <span className="font-heading text-5xl font-black text-[var(--text-main)] leading-none">
                 {stats.posted}
               </span>
               <div className="font-mono text-xs uppercase font-bold text-[var(--text-muted)] mt-1">
-                Manuscripts Authored
+                Total
               </div>
             </div>
           </div>
@@ -890,7 +873,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-3 border-[var(--border-black)] pb-4">
           <div>
             <h2 className="font-heading text-3xl font-black uppercase text-[var(--text-main)] leading-none">
-              Stories &amp; Editorial Pipeline
+              Your posts
             </h2>
             <span className="font-mono text-xs font-bold uppercase text-[var(--text-muted)] mt-1 block">
               {activeFilter === "REVIEW_QUEUE"
@@ -899,7 +882,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
                   ? `ADMIN DESK · ${appCounts.pending} PENDING WRITER APPLICATIONS`
                   : activeFilter === "MANAGE_WRITERS"
                     ? `ADMIN DESK · ${writers.length} ACTIVE WRITERS`
-                    : `AUTHOR WORKBENCH · ${filteredBlogs.length} DISPATCHES`}
+                    : ""}
             </span>
           </div>
 
@@ -919,7 +902,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
               className="h-9 px-2 bg-[var(--bg-card)] border-2 border-[var(--border-black)] font-mono text-xs font-bold uppercase text-[var(--text-main)] focus:outline-none cursor-pointer"
             >
               <option value="modified_desc">RECENTLY MODIFIED</option>
-              <option value="modified_asc">OLDEST DISPATCH</option>
+              <option value="modified_asc">OLDEST POST</option>
               <option value="title_asc">TITLE (A → Z)</option>
             </select>
 
@@ -928,7 +911,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
               className="btn-broadsheet btn-broadsheet-primary h-9 flex items-center gap-1.5 cursor-pointer"
             >
               <span>➔</span>
-              <span>WRITE BLOG</span>
+              <span>WRITE A POST</span>
             </Link>
           </div>
         </div>
@@ -1253,9 +1236,9 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
           <>
             {filteredBlogs.length === 0 ? (
               <div className="border-2 border-dashed border-[var(--border-black)] p-8 text-center bg-[var(--bg-muted)] space-y-2 font-mono text-xs uppercase">
-                <div className="font-bold">No Dispatches in Current Tab &amp; Filter</div>
+                <div className="font-bold">No posts in this tab</div>
                 <Link href="/editor" className="btn-broadsheet mt-2 inline-block cursor-pointer">
-                  ➔ COMPOSE DISPATCH
+                  ➔ WRITE A POST
                 </Link>
               </div>
             ) : (

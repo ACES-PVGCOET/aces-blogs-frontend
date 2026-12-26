@@ -209,7 +209,7 @@ function NodeRenderer({
           <div className="overflow-hidden bg-[var(--bg-muted)]">
             <img
               src={typeof node.attrs?.src === "string" ? node.attrs.src : ""}
-              alt={(typeof node.attrs?.alt === "string" ? node.attrs.alt : null) || "Broadsheet Figure"}
+              alt={(typeof node.attrs?.alt === "string" ? node.attrs.alt : null) || "Post Figure"}
               className="w-full max-h-[500px] object-cover filter grayscale contrast-125 mx-auto"
             />
           </div>
