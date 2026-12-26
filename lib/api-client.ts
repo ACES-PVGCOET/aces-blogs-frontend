@@ -543,7 +543,7 @@ export const apiClient = {
         method: "POST",
         body: JSON.stringify({
           expectedVersion,
-          feedback: feedback || "Approved for broadsheet publication",
+          feedback: feedback || "Approved for publication",
         }),
       });
     },

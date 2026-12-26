@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import { WriterProfile } from "@/lib/types";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/context/AuthContext";
@@ -19,6 +19,23 @@ export default function EditProfileModal({
   profile,
   onSave,
 }: EditProfileModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <EditProfileModalForm
+      key={profile.id}
+      onClose={onClose}
+      profile={profile}
+      onSave={onSave}
+    />
+  );
+}
+
+function EditProfileModalForm({
+  onClose,
+  profile,
+  onSave,
+}: Omit<EditProfileModalProps, "isOpen">) {
   const { updateProfile } = useAuth();
   const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username);
@@ -29,19 +46,6 @@ export default function EditProfileModal({
   const [error, setError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Keep form fields synced with latest profile whenever the modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setName(profile.name);
-      setUsername(profile.username);
-      setProfileImg(profile.profileImg);
-      setBio(profile.bio);
-      setError(null);
-    }
-  }, [isOpen, profile]);
-
-  if (!isOpen) return null;
 
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -258,13 +262,13 @@ export default function EditProfileModal({
 
           <div>
             <label className="block font-mono text-xs font-bold uppercase mb-1 text-[var(--text-main)]">
-              Biography &amp; Research Beat:
+              About:
             </label>
             <textarea
               rows={4}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Describe your engineering focus, research beat or interests..."
+              placeholder="Add a short bio."
               className="w-full p-3 font-serif text-sm border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] focus:outline-none resize-none"
             />
           </div>

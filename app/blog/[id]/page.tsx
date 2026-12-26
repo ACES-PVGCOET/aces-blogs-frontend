@@ -71,7 +71,7 @@ function BlogContent({ params }: BlogPageProps) {
         </Link>
         <span>➔</span>
         <Link href="/feed" className="hover:underline text-[var(--text-main)]">
-          GLOBAL FEED
+          ALL POSTS
         </Link>
         <span>➔</span>
         <Link
@@ -147,7 +147,7 @@ function BlogContent({ params }: BlogPageProps) {
             <button
               onClick={handleCopyLink}
               className="btn-broadsheet text-xs py-1.5 px-3 cursor-pointer"
-              title="Copy dispatch link"
+              title="Copy post link"
             >
               {copied ? "[ ✔ COPIED ]" : "[ ✂ SHARE ]"}
             </button>
@@ -248,7 +248,7 @@ function BlogContent({ params }: BlogPageProps) {
         <section className="space-y-4 pt-6 border-t-3 border-[var(--border-black)]">
           <div className="flex items-center justify-between">
             <h3 className="font-heading text-2xl font-black uppercase text-[var(--text-main)]">
-              Related Dispatches
+              Related posts
             </h3>
             <Link
               href="/feed"

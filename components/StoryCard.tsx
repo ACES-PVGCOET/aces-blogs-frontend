@@ -100,7 +100,7 @@ export default function StoryCard({ blog, variant = "grid" }: StoryCardProps) {
               href={blogLink}
               className="btn-broadsheet btn-broadsheet-primary"
             >
-              READ FULL DISPATCH ➔
+              READ FULL POST ➔
             </Link>
           </div>
         </div>

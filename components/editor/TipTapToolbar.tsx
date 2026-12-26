@@ -127,7 +127,7 @@ export default function TipTapToolbar({ editor }: TipTapToolbarProps) {
         .focus()
         .setImage({
           src: imageFileUrl,
-          alt: imageAlt.trim() || "Dispatch Figure",
+          alt: imageAlt.trim() || "Post Figure",
           title: imageAlt.trim() || "Figure 1.0",
         })
         .run();
@@ -331,7 +331,7 @@ export default function TipTapToolbar({ editor }: TipTapToolbarProps) {
           </button>
           <button
             type="button"
-            title="Align Justify (Broadsheet Column)"
+            title="Align Justify"
             onClick={() => editor.chain().focus().setTextAlign("justify").run()}
             className={`p-1.5 cursor-pointer border-l border-[var(--border-subtle)] transition-colors ${
               editor.isActive({ textAlign: "justify" })
@@ -399,7 +399,7 @@ export default function TipTapToolbar({ editor }: TipTapToolbarProps) {
           </button>
           <button
             type="button"
-            title="Horizontal Broadsheet Divider Rule"
+            title="Horizontal Divider Rule"
             onClick={() => editor.chain().focus().setHorizontalRule().run()}
             className="p-1.5 cursor-pointer border-l border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-[var(--text-main)] transition-colors"
           >

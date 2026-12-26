@@ -99,15 +99,11 @@ function FeedContent() {
     <div className="space-y-8">
       {/* Folio Masthead Header */}
       <section className="border-b-3 border-[var(--border-black)] pb-4">
-        <div className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1">
-          ACES TECHNICAL GAZETTE · GLOBAL RESEARCH LEDGER
-        </div>
         <h1 className="font-heading text-4xl sm:text-6xl font-black uppercase text-[var(--text-main)] leading-none">
-          Global Dispatches Feed
+          All posts
         </h1>
         <p className="font-serif text-sm text-[var(--text-muted)] mt-2 max-w-2xl">
-          Peer-reviewed systems papers, compiler audits, Linux kernel telemetry, and distributed
-          consensus breakthroughs from ACES engineering fellows.
+          Posts by ACES students.
         </p>
       </section>
 
@@ -152,8 +148,8 @@ function FeedContent() {
                 onChange={(e) => setSortOrder(e.target.value as "recent" | "oldest" | "title")}
                 className="h-9 px-2 bg-[var(--bg-card)] border border-[var(--border-black)] font-mono text-xs font-bold uppercase text-[var(--text-main)] focus:outline-none cursor-pointer"
               >
-                <option value="recent">RECENTLY FILED</option>
-                <option value="oldest">OLDEST DISPATCH</option>
+                <option value="recent">NEWEST</option>
+                <option value="oldest">OLDEST POST</option>
                 <option value="title">TITLE (A → Z)</option>
               </select>
             </div>
@@ -178,9 +174,9 @@ function FeedContent() {
                     ? "bg-[var(--text-main)] text-[var(--bg-canvas)]"
                     : "bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--bg-subtle)]"
                 }`}
-                title="Ledger List View"
+                title="List View"
               >
-                ☰ LEDGER
+                ☰ LIST
               </button>
             </div>
           </div>
@@ -190,7 +186,7 @@ function FeedContent() {
       {/* Dispatches Count Indicator */}
       <div className="flex items-center justify-between font-mono text-xs font-bold uppercase text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-2">
         <span>
-          SHOWING {filteredBlogs.length} OF {blogs.length} REGISTERED DISPATCHES
+          SHOWING {filteredBlogs.length} OF {blogs.length} POSTS
           {isLoading && " (SYNCING WITH BACKEND...)"}
         </span>
         {selectedCategory !== "ALL" && (
@@ -207,11 +203,10 @@ function FeedContent() {
       {filteredBlogs.length === 0 ? (
         <div className="border-3 border-dashed border-[var(--border-black)] p-12 text-center bg-[var(--bg-muted)] space-y-3 font-mono">
           <div className="text-base font-black uppercase text-[var(--text-main)]">
-            NO DISPATCHES MATCHED YOUR QUERY
+            NO POSTS FOUND
           </div>
           <p className="font-serif text-xs text-[var(--text-muted)] max-w-md mx-auto">
-            Try adjusting your search query, or clear active beat filters to inspect the full
-            chronicle archive.
+            Try another search or clear the filters.
           </p>
           <button
             onClick={() => {
@@ -220,7 +215,7 @@ function FeedContent() {
             }}
             className="btn-broadsheet mt-3 cursor-pointer"
           >
-            RESET ARCHIVE FILTERS ↺
+            CLEAR FILTERS
           </button>
         </div>
       ) : viewMode === "grid" ? (
@@ -252,7 +247,7 @@ export default function FeedPage() {
     <Suspense
       fallback={
         <div className="p-12 text-center font-mono text-xs font-bold uppercase text-[var(--text-muted)]">
-          LOADING FOLIO FEED...
+          LOADING POSTS...
         </div>
       }
     >

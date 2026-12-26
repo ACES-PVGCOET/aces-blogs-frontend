@@ -133,7 +133,7 @@ function WriterApplicationModalContent({
               maxLength={1000}
               value={motivation}
               onChange={(e) => setMotivation(e.target.value)}
-              placeholder="Share your background, technical interests, and what kind of dispatches you'd like to publish on ACES Blogs..."
+              placeholder="Share your background, technical interests, and what kind of posts you'd like to publish on ACES Blogs..."
               className="w-full p-3 font-serif text-sm border-2 border-[var(--border-black)] bg-[var(--bg-card)] text-[var(--text-main)] focus:outline-none resize-none"
             />
             <div className="font-mono text-[10px] text-[var(--text-muted)] text-right mt-1">

@@ -30,6 +30,13 @@
   --border-subtle: #d0d0d0;
   --border-medium: #000000;
   --border-focus: #000000;
+  --border-soft: #d4d4d4;
+  --border-control: #c8c8c8;
+  --frame-color: var(--text-main);
+  --frame-shadow: 8px 8px 0px var(--frame-color);
+  --button-primary-shadow: 4px 4px 0px var(--frame-color);
+  --card-hover-shadow: 4px 4px 0px var(--frame-color);
+  --placeholder-color: #666666;
 
   --text-main: #000000;
   --text-body: #111111;
@@ -38,6 +45,18 @@
 
   --brand-primary: #000000;
   --brand-accent: #000000;
+  --accent: #000000;
+  --accent-ink: #ffffff;
+
+  --status-error: #b91c1c;
+  --status-error-bg: #fef2f2;
+  --status-error-border: #fca5a5;
+  --status-warning: #92400e;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fcd34d;
+  --status-success: #166534;
+  --status-success-bg: #f0fdf4;
+  --status-success-border: #86efac;
 
   /* Hard Stark Edges - Zero Radius Rule */
   --radius-sm: 0px;
@@ -49,7 +68,7 @@
   --shadow-sm: none;
   --shadow-card: none;
   --shadow-hover: none;
-  --shadow-modal: 10px 10px 0px #000000;
+  --shadow-modal: none;
 }
 
 /* Inverted Letterpress / Dark Proof Mode */
@@ -64,6 +83,9 @@
   --border-subtle: #333333;
   --border-medium: #ffffff;
   --border-focus: #ffffff;
+  --border-soft: #333333;
+  --border-control: #404040;
+  --placeholder-color: #999999;
 
   --text-main: #ffffff;
   --text-body: #eeeeee;
@@ -72,8 +94,20 @@
 
   --brand-primary: #ffffff;
   --brand-accent: #ffffff;
+  --accent: #ffffff;
+  --accent-ink: #000000;
 
-  --shadow-modal: 10px 10px 0px #ffffff;
+  --status-error: #fca5a5;
+  --status-error-bg: #2a0f0f;
+  --status-error-border: #7f1d1d;
+  --status-warning: #fcd34d;
+  --status-warning-bg: #2a1e08;
+  --status-warning-border: #92400e;
+  --status-success: #86efac;
+  --status-success-bg: #0c2416;
+  --status-success-border: #166534;
+
+  --shadow-modal: none;
 }
 
 /* =====================================================================
@@ -100,6 +134,7 @@ body {
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -126,7 +161,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 :focus-visible {
-  outline: 3px solid var(--border-black);
+  outline: 2px solid var(--border-control);
   outline-offset: 2px;
 }
 
@@ -138,32 +173,74 @@ h1, h2, h3, h4, h5, h6 {
 /* =====================================================================
    3. BROADSHEET RULES & ACCENTS
    ===================================================================== */
+/* Shared framed surfaces and dividers (light + dark) */
+.navbar-frame {
+  border-bottom: 3px solid var(--frame-color);
+}
+
+.frame-block {
+  border: 3px solid var(--frame-color);
+  box-shadow: var(--frame-shadow);
+  background: var(--bg-card);
+}
+
+.section-divider {
+  border: none;
+  border-top: 2px solid var(--frame-color);
+}
+
+.frame-card {
+  border: 1px solid var(--frame-color);
+  box-shadow: none;
+}
+
+.frame-card:hover {
+  box-shadow: var(--card-hover-shadow);
+}
+
 .double-rule-thick {
   border: none;
-  border-top: 3px solid var(--border-black);
-  border-bottom: 1px solid var(--border-black);
-  height: 6px;
+  border-top: 1px solid var(--border-soft);
+  height: 0;
   margin: 0.5rem 0;
 }
 
 .double-rule-thin {
   border: none;
-  border-top: 1px solid var(--border-black);
-  border-bottom: 1px solid var(--border-black);
-  height: 4px;
+  border-top: 1px solid var(--border-soft);
+  height: 0;
   margin: 0.4rem 0;
 }
 
 .border-gazette {
-  border: 3px solid var(--border-black);
+  border: 1px solid var(--border-soft);
 }
 
 .border-gazette-thin {
-  border: 1.5px solid var(--border-black);
+  border: 1px solid var(--border-soft);
 }
 
 .border-gazette-thick {
-  border: 4px solid var(--border-black);
+  border: 1px solid var(--border-soft);
+}
+
+/* Shared status states (light + dark, >=4.5:1 text contrast) */
+.status-error {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+  border: 1px solid var(--status-error-border);
+}
+
+.status-warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  border: 1px solid var(--status-warning-border);
+}
+
+.status-success {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  border: 1px solid var(--status-success-border);
 }
 
 /* Status Badges */
@@ -175,20 +252,21 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 800;
   text-transform: uppercase;
   padding: 0.2rem 0.55rem;
-  border: 1.5px solid var(--border-black);
+  border: 1px solid var(--border-control);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
 .snappy-status-pill.published {
-  background: var(--text-main);
-  color: var(--bg-canvas);
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  border-color: var(--status-success-border);
 }
 
 .snappy-status-pill.under_review {
-  background: var(--bg-card);
-  color: var(--text-main);
-  border-style: dashed;
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  border-color: var(--status-warning-border);
 }
 
 .snappy-status-pill.draft {
@@ -197,22 +275,21 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .snappy-status-pill.revision_draft {
-  background: var(--bg-card);
+  background: var(--bg-muted);
   color: var(--text-main);
-  border-width: 2px;
 }
 
 .snappy-status-pill.reject {
-  background: var(--bg-card);
-  color: var(--text-main);
+  background: var(--status-error-bg);
+  color: var(--status-error);
+  border-color: var(--status-error-border);
   text-decoration: line-through;
 }
 
 .snappy-status-pill.archived {
   background: var(--bg-muted);
   color: var(--text-main);
-  border-color: var(--border-black);
-  opacity: 0.85;
+  border-color: var(--border-soft);
 }
 
 /* Tag Badges / Editorial Labels */
@@ -226,14 +303,14 @@ h1, h2, h3, h4, h5, h6 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.25rem 0.6rem;
-  border: 2px solid var(--border-black);
+  border: 1px solid var(--border-control);
   background: var(--bg-card);
   color: var(--text-main);
 }
 
 .tag-badge.award {
-  background: var(--text-main);
-  color: var(--bg-canvas);
+  background: var(--bg-muted);
+  color: var(--text-main);
 }
 
 /* Broadsheet Button Actions */
@@ -248,7 +325,7 @@ h1, h2, h3, h4, h5, h6 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 0.55rem 1rem;
-  border: 2px solid var(--border-black);
+  border: 1px solid var(--border-control);
   background: var(--bg-card);
   color: var(--text-main);
   cursor: pointer;
@@ -257,8 +334,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .btn-broadsheet:hover {
-  background: var(--text-main) !important;
-  color: var(--bg-canvas) !important;
+  background: var(--bg-muted) !important;
+  color: var(--text-main) !important;
 }
 
 .btn-broadsheet:hover * {
@@ -266,8 +343,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .btn-broadsheet-primary {
-  background: var(--text-main) !important;
-  color: var(--bg-canvas) !important;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border: 2px solid var(--frame-color) !important;
+  box-shadow: var(--button-primary-shadow);
 }
 
 .btn-broadsheet-primary * {
@@ -308,25 +387,25 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .nav-link-broadsheet.active {
-  background-color: var(--text-main) !important;
-  color: var(--bg-canvas) !important;
-  border-color: var(--border-black) !important;
+  background-color: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--accent) !important;
 }
 
 .nav-link-broadsheet.active:hover {
-  background-color: var(--text-main) !important;
-  color: var(--bg-canvas) !important;
+  background-color: var(--accent) !important;
+  color: var(--accent-ink) !important;
 }
 
 .nav-link-broadsheet.active * {
-  color: var(--bg-canvas) !important;
+  color: var(--accent-ink) !important;
 }
 
 /* Halftone avatar box */
 .avatar-halftone {
   position: relative;
   overflow: hidden;
-  border: 3px solid var(--border-black);
+  border: 1px solid var(--border-control);
   background: var(--bg-card);
 }
 
@@ -354,15 +433,15 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--text-main);
 }
 
-/* Coupon dashed cut-outs */
+/* Coupon action buttons */
 .mail-coupon-block {
-  border-top: 2px dashed var(--border-black);
+  border-top: 1px solid var(--border-soft);
   padding-top: 1rem;
 }
 
 .coupon-action-btn {
   width: 100%;
-  border: 2px dashed var(--border-black);
+  border: 1px solid var(--border-control);
   background: var(--bg-card);
   color: var(--text-main);
   font-family: var(--font-mono-family), monospace;
@@ -380,8 +459,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .coupon-action-btn:hover {
-  background: var(--text-main) !important;
-  color: var(--bg-canvas) !important;
+  background: var(--bg-muted) !important;
+  color: var(--text-main) !important;
 }
 
 .coupon-action-btn:hover * {
@@ -389,9 +468,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .coupon-action-btn.active {
-  background: var(--text-main) !important;
-  color: var(--bg-canvas) !important;
-  border-style: solid;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--accent);
 }
 
 .coupon-action-btn.active * {
@@ -402,18 +481,18 @@ h1, h2, h3, h4, h5, h6 {
 .snappy-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1rem;
   z-index: 100;
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(4px);
 }
 
 .snappy-modal-pane {
   background: var(--bg-card);
-  border: 4px solid var(--border-black);
+  border: 3px solid var(--frame-color);
   box-shadow: var(--shadow-modal);
   width: 100%;
   max-width: 640px;
@@ -422,9 +501,47 @@ h1, h2, h3, h4, h5, h6 {
   flex-direction: column;
 }
 
+/* Auth form inputs: solid theme surface, no opacity, no focus layout shift */
+.auth-input {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--frame-color);
+  outline: none;
+  opacity: 1;
+}
+
+.auth-input::placeholder {
+  color: var(--placeholder-color);
+  opacity: 1;
+}
+
+.auth-input:focus {
+  box-shadow: inset 0 0 0 1px var(--frame-color);
+}
+
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus,
+.auth-input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text-main);
+  caret-color: var(--text-main);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-card) inset;
+  box-shadow: 0 0 0 1000px var(--bg-card) inset;
+}
+
+.auth-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-card) inset, inset 0 0 0 1px var(--frame-color);
+  box-shadow: 0 0 0 1000px var(--bg-card) inset, inset 0 0 0 1px var(--frame-color);
+}
+
+.auth-field-icon {
+  opacity: 1;
+  z-index: 10;
+}
+
 .snappy-modal-head {
   padding: 1rem 1.25rem;
-  border-bottom: 3px solid var(--border-black);
+  border-bottom: 1px solid var(--border-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -447,7 +564,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .snappy-modal-foot {
   padding: 1rem 1.25rem;
-  border-top: 3px solid var(--border-black);
+  border-top: 1px solid var(--border-soft);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -503,7 +620,7 @@ h1, h2, h3, h4, h5, h6 {
   text-transform: uppercase;
   margin-top: 1.5rem;
   margin-bottom: 0.5rem;
-  border-bottom: 2px solid var(--border-black);
+  border-bottom: 1px solid var(--border-soft);
   padding-bottom: 0.25rem;
   color: var(--text-main);
 }
@@ -531,7 +648,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .tiptap blockquote,
 .broadsheet-tiptap-content blockquote {
-  border-left: 4px solid var(--border-black);
+  border-left: 1px solid var(--border-control);
   background: var(--bg-muted);
   padding: 0.75rem 1rem;
   margin: 1.25rem 0;
@@ -564,7 +681,7 @@ h1, h2, h3, h4, h5, h6 {
 .tiptap pre,
 .broadsheet-tiptap-content pre {
   background: var(--bg-subtle);
-  border: 2px solid var(--border-black);
+  border: 1px solid var(--border-soft);
   padding: 1rem;
   font-family: var(--font-mono-family), monospace;
   font-size: 0.85rem;
@@ -596,15 +713,14 @@ h1, h2, h3, h4, h5, h6 {
 .tiptap hr,
 .broadsheet-tiptap-content hr {
   border: none;
-  border-top: 3px solid var(--border-black);
-  border-bottom: 1px solid var(--border-black);
-  height: 6px;
+  border-top: 1px solid var(--border-soft);
+  height: 0;
   margin: 1.5rem 0;
 }
 
 .tiptap img,
 .broadsheet-tiptap-content img {
-  border: 3px solid var(--border-black);
+  border: 1px solid var(--border-soft);
   max-width: 100%;
   height: auto;
   margin: 1.25rem auto;
