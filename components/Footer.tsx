@@ -67,6 +67,26 @@ export default function Footer() {
                   ➔ Campus Rankings
                 </Link>
               </li>
+              <li>
+                <a
+                  href="https://www.acespvgcoet.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline text-[var(--text-main)] cursor-pointer"
+                >
+                  ➔ ACES Official Website
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.youtube.com/@acespvgcoet5962"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline text-[var(--text-main)] cursor-pointer"
+                >
+                  ➔ ACES YouTube Channel
+                </a>
+              </li>
             </ul>
           </div>
 
