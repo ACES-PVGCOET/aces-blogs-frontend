@@ -102,8 +102,6 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
   const [activeFilter, setActiveFilter] = useState<ActiveWorkbenchTab>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortKey, setSortKey] = useState<"modified_desc" | "modified_asc" | "title_asc">("modified_desc");
-  const [isFollowing, setIsFollowing] = useState<boolean>(false);
-  const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
   const [bioExpanded, setBioExpanded] = useState<boolean>(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -652,25 +650,7 @@ export default function WriterProfileView({ userId }: WriterProfileViewProps) {
               </div>
             </div>
 
-            {/* Direct Action Buttons */}
-            <div className="w-full space-y-2 pt-2">
-              <button
-                onClick={() => setIsFollowing(!isFollowing)}
-                className={`btn-broadsheet w-full text-xs py-2 cursor-pointer transition-colors ${
-                  isFollowing ? "btn-broadsheet-primary" : ""
-                }`}
-              >
-                {isFollowing ? "✓ FOLLOWING" : "+ FOLLOW AUTHOR"}
-              </button>
-              <button
-                onClick={() => setIsSubscribed(!isSubscribed)}
-                className={`btn-broadsheet w-full text-xs py-2 cursor-pointer transition-colors ${
-                  isSubscribed ? "btn-broadsheet-primary" : ""
-                }`}
-              >
-                {isSubscribed ? "✓ SUBSCRIBED" : "SUBSCRIBE"}
-              </button>
-            </div>
+          
           </div>
 
           {/* Right Column: Name & Bio */}
