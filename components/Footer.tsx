@@ -2,131 +2,146 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUp } from "lucide-react";
+import { Globe } from "lucide-react";
+
+const navLinks = [
+  { label: "Home", href: "/" },
+  { label: "All Posts", href: "/feed" },
+  { label: "My Profile", href: "/profile" },
+  { label: "Editor", href: "/editor" },
+  { label: "Rankings", href: "/ranking" },
+];
+
+const socialLinks = [
+  {
+    label: "YouTube",
+    href: "https://www.youtube.com/@acespvgcoet5962",
+    icon: (
+      <svg
+        className="w-4 h-4 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+        <path d="m10 15 5-3-5-3v6Z" />
+      </svg>
+    ),
+  },
+  {
+    label: "LinkedIn",
+    href: "https://in.linkedin.com/school/acespvg/",
+    icon: (
+      <svg
+        className="w-4 h-4 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+        <rect width="4" height="12" x="2" y="9" />
+        <circle cx="4" cy="4" r="2" />
+      </svg>
+    ),
+  },
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/acespvg/",
+    icon: (
+      <svg
+        className="w-4 h-4 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+      </svg>
+    ),
+  },
+  {
+    label: "Website",
+    href: "https://www.acespvgcoet.in",
+    icon: <Globe className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />,
+  },
+];
 
 export default function Footer() {
-  const scrollToTop = () => {
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-
   return (
     <footer className="mt-auto border-t border-[var(--border-soft)] bg-[var(--bg-card)] w-full">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-          {/* Column 1: Editorial Overview */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          {/* Logo & Description */}
+          <div className="md:col-span-6 space-y-3">
+            <Link href="/" className="inline-flex items-center gap-2">
               <span className="w-8 h-8 bg-[var(--bg-muted)] text-[var(--text-main)] font-heading text-xl font-black flex items-center justify-center border border-[var(--border-control)] select-none">
                 A
               </span>
               <span className="font-heading text-2xl font-black uppercase tracking-wider text-[var(--text-main)]">
                 ACES Blogs
               </span>
-            </div>
-            <p className="font-serif text-xs leading-relaxed text-[var(--text-muted)]">
+            </Link>
+            <p className="font-serif text-xs leading-relaxed text-[var(--text-muted)] max-w-md">
               ACES Blogs is the official academic technical publishing platform of the
               Department of Computer Engineering, ACES PVGCOET Pune.
             </p>
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-main)] pt-2 border-t border-[var(--border-soft)]">
-              VERIFIED EDITION · ISSUE XXIV · VOLUME 11
-            </div>
           </div>
 
-          {/* Column 2: Sections & Navigation */}
-          <div className="space-y-2">
+          {/* Navigation Links */}
+          <div className="md:col-span-3 space-y-2">
             <h4 className="font-heading text-sm uppercase tracking-wider border-b border-[var(--border-soft)] pb-1 mb-2 text-[var(--text-main)]">
               Pages
             </h4>
             <ul className="space-y-1.5 font-mono text-xs uppercase font-bold">
-              <li>
-                <Link href="/" className="hover:underline text-[var(--text-main)] cursor-pointer">
-                  Front Page (Home)
-                </Link>
-              </li>
-              <li>
-                <Link href="/feed" className="hover:underline text-[var(--text-main)] cursor-pointer">
-                  All Posts
-                </Link>
-              </li>
-              <li>
-                <Link href="/profile" className="hover:underline text-[var(--text-main)] cursor-pointer">
-                  My Profile
-                </Link>
-              </li>
-              <li>
-                <Link href="/editor" className="hover:underline text-[var(--text-main)] cursor-pointer">
-                  Dedicated Blog Editor
-                </Link>
-              </li>
-              <li>
-                <Link href="/ranking" className="hover:underline text-[var(--text-main)] cursor-pointer">
-                  Campus Rankings
-                </Link>
-              </li>
-              <li>
-                <a
-                  href="https://www.acespvgcoet.in"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:underline text-[var(--text-main)] cursor-pointer"
-                >
-                  ➔ ACES Official Website
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.youtube.com/@acespvgcoet5962"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:underline text-[var(--text-main)] cursor-pointer"
-                >
-                  ➔ ACES YouTube Channel
-                </a>
-              </li>
+              {navLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="hover:underline text-[var(--text-main)]">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Column 3: Engineering Divisions */}
-          <div className="space-y-2">
+          {/* Social Links */}
+          <div className="md:col-span-3 space-y-2">
             <h4 className="font-heading text-sm uppercase tracking-wider border-b border-[var(--border-soft)] pb-1 mb-2 text-[var(--text-main)]">
-              Topics
+              Connect
             </h4>
-            <ul className="space-y-1 font-mono text-xs uppercase text-[var(--text-muted)]">
-              <li>Kernel Architecture & eBPF</li>
-              <li>Systems & Compiler Theory</li>
-              <li>Distributed Consensus & Raft</li>
-              <li>Applied Cryptography & ZKP</li>
-              <li>High-Scale Web Infrastructure</li>
-              <li>Quantum Search & Algorithmic Bounds</li>
+            <ul className="space-y-2 font-mono text-xs uppercase font-bold">
+              {socialLinks.map((social) => (
+                <li key={social.label}>
+                  <a
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.label}
+                    className="inline-flex items-center gap-2 text-[var(--text-main)] hover:underline"
+                  >
+                    {social.icon}
+                    <span>{social.label}</span>
+                  </a>
+                </li>
+              ))}
             </ul>
-          </div>
-
-          {/* Column 4: Press Accreditation */}
-          <div className="space-y-3">
-            <div className="p-2 border border-[var(--border-soft)] font-mono text-[11px] font-bold text-center uppercase text-[var(--text-main)]">
-              PEER REVIEWED & FACULTY ACCREDITED
-            </div>
-            <button
-              onClick={scrollToTop}
-              className="btn-broadsheet text-xs py-1 px-3 w-full cursor-pointer"
-            >
-              <ArrowUp className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-              <span>BACK TO TOP OF PAGE</span>
-            </button>
           </div>
         </div>
 
-        {/* Bottom Rule and Copyright */}
-        <div className="border-t border-[var(--border-soft)] pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs text-[var(--text-muted)] uppercase">
-          <div>
-            © 2026 ACES PVGCOET · DEPARTMENT OF COMPUTER ENGINEERING · ALL RIGHTS ACCREDITED
-          </div>
-          <div className="flex items-center gap-4 font-bold">
-            <span className="text-[var(--text-main)]">PROOFS: DUAL-INK CONTRAST</span>
-            <span>CIRCULATION: VERIFIED ACADEMIC</span>
-          </div>
+        <div className="border-t border-[var(--border-soft)] mt-8 pt-4 font-mono text-xs text-[var(--text-muted)] uppercase">
+          © 2026 ACES PVGCOET · Department of Computer Engineering
         </div>
       </div>
     </footer>

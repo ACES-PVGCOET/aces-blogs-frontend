@@ -246,35 +246,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Campus Rankings Spotlight Banner */}
-      <section className="frame-block p-6 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="space-y-2 max-w-xl">
-          <div className="font-mono text-xs font-black uppercase text-[var(--text-muted)]">
-            CAMPUS TECHNICAL LEADERBOARD
-          </div>
-          <h2 className="font-heading text-2xl sm:text-3xl font-black uppercase text-[var(--text-main)]">
-            Leaderboard
-          </h2>
-          <p className="font-serif text-xs text-[var(--text-muted)] leading-relaxed">
-            Teams earn points for posts and code reviews.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <Link href="/ranking" className="btn-broadsheet whitespace-nowrap cursor-pointer flex items-center gap-2">
-            <span>VIEW FULL STANDINGS</span>
-            <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
       {/* 5. Final Bottom Call To Action: Redirect to Global Feed */}
       <section className="border-4 border-[var(--border-black)] bg-[var(--text-main)] text-[var(--bg-canvas)] p-8 sm:p-12 text-center space-y-5 shadow-[10px_10px_0px_var(--border-black)]">
         <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--bg-canvas)] opacity-80">
           ACES PVGCOET · DEPARTMENT OF COMPUTER ENGINEERING
         </span>
 
-        <h2 className="font-heading text-3xl sm:text-5xl lg:text-6xl font-black uppercase leading-none max-w-3xl mx-auto">
+        <h2 className="font-heading text-3xl sm:text-5xl lg:text-6xl font-black text-blue-500 uppercase leading-none max-w-3xl mx-auto">
           Have something to share?
         </h2>
 
