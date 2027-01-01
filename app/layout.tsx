@@ -39,13 +39,13 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/aces-blog-light-layered.svg",
-        type: "image/svg+xml",
+        url: "/aces-blog-light.jpg",
+        type: "image/jpeg",
         media: "(prefers-color-scheme: light)",
       },
       {
-        url: "/aces-blog-dark-layered.svg",
-        type: "image/svg+xml",
+        url: "/aces-blog-dark.png",
+        type: "image/png",
         media: "(prefers-color-scheme: dark)",
       },
     ],

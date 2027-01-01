@@ -69,11 +69,11 @@ export default function Navbar({ initialTheme }: { initialTheme: "light" | "dark
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-10 h-10 block overflow-hidden border border-[var(--border-control)] bg-[var(--bg-card)] hover:opacity-90 select-none cursor-pointer"
+              className="w-10 h-10 block overflow-hidden bg-[var(--bg-card)] hover:opacity-90 select-none cursor-pointer"
               aria-label="ACES Blog Home"
             >
               <img
-                src={theme === "dark" ? "/aces-blog-dark-layered.svg" : "/aces-blog-light-layered.svg"}
+                src={theme === "dark" ? "/aces-blog-dark.png" : "/aces-blog-light.jpg"}
                 alt=""
                 className="w-full h-full object-contain"
               />
