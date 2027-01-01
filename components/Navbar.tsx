@@ -7,11 +7,11 @@ import { useAuth } from "@/context/AuthContext";
 import LoginModal, { type AuthModalMode } from "@/components/LoginModal";
 import { LogIn, LogOut, Menu, Moon, Search, Sun, User as UserIcon, UserPlus, X } from "lucide-react";
 
-export default function Navbar() {
+export default function Navbar({ initialTheme }: { initialTheme: "light" | "dark" }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState(initialTheme);
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -24,11 +24,6 @@ export default function Navbar() {
   };
 
   useEffect(() => {
-    // The server already set data-theme from the aces_theme cookie.
-    const currentTheme =
-      document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-    setTheme(currentTheme);
-
     // Global '/' key listener to focus search input
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
@@ -74,11 +69,11 @@ export default function Navbar() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-10 h-10 block overflow-hidden border border-[var(--border-control)] bg-white hover:opacity-90 select-none cursor-pointer"
+              className="w-10 h-10 block overflow-hidden border border-[var(--border-control)] bg-[var(--bg-card)] hover:opacity-90 select-none cursor-pointer"
               aria-label="ACES Blog Home"
             >
               <img
-                src="/IMG-20270101-WA0006.jpg"
+                src={theme === "dark" ? "/aces-blog-dark-layered.svg" : "/aces-blog-light-layered.svg"}
                 alt=""
                 className="w-full h-full object-contain"
               />

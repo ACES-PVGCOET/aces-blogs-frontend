@@ -37,10 +37,18 @@ export const metadata: Metadata = {
   description:
     "Blog ACES is run by the Association of Computer Engineering Students. Write about what you've built, debugged or learned.",
   icons: {
-    icon: {
-      url: "/IMG-20270101-WA0006.jpg",
-      type: "image/jpeg",
-    },
+    icon: [
+      {
+        url: "/aces-blog-light-layered.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        url: "/aces-blog-dark-layered.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
+      },
+    ],
   },
 };
 
@@ -66,7 +74,7 @@ export default async function RootLayout({
         <AuthProvider>
           <WelcomePreviewModal />
           <Suspense fallback={<div className="h-20 bg-[var(--bg-card)] navbar-frame" />}>
-            <Navbar />
+            <Navbar initialTheme={theme} />
           </Suspense>
           <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
             {children}
