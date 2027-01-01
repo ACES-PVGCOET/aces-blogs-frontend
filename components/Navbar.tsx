@@ -74,10 +74,14 @@ export default function Navbar() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-10 h-10 flex items-center justify-center font-heading text-2xl font-black border border-[var(--border-control)] bg-[var(--bg-muted)] text-[var(--text-main)] hover:opacity-90 select-none cursor-pointer"
+              className="w-10 h-10 block overflow-hidden border border-[var(--border-control)] bg-white hover:opacity-90 select-none cursor-pointer"
               aria-label="ACES Blog Home"
             >
-              <span>A</span>
+              <img
+                src="/IMG-20270101-WA0006.jpg"
+                alt=""
+                className="w-full h-full object-contain"
+              />
             </Link>
             <Link href="/" className="flex flex-col cursor-pointer">
               <div className="flex items-center gap-2">

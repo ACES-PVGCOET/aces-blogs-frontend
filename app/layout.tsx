@@ -36,6 +36,12 @@ export const metadata: Metadata = {
   title: "Student tech blog · By ACES, PVGCOET",
   description:
     "Blog ACES is run by the Association of Computer Engineering Students. Write about what you've built, debugged or learned.",
+  icons: {
+    icon: {
+      url: "/IMG-20270101-WA0006.jpg",
+      type: "image/jpeg",
+    },
+  },
 };
 
 export default async function RootLayout({
